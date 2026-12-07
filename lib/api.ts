@@ -14,6 +14,17 @@ export type RecipientInfo = RecipientAddress & {
   matchedBy: "account" | "address" | "kokoauth" | "resonite";
   isMainAccount: boolean;
 };
+export type GamePayment = {
+  id: string;
+  reference: string;
+  applicationName: string;
+  stake: number;
+  rewardLimit: number;
+  status: "PENDING" | "PAID" | "STARTED" | "SETTLED" | "REFUNDED" | "CANCELLED";
+  payout: number | null;
+  expiresAt: string;
+  returnUrl: string;
+};
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -69,6 +80,20 @@ export class ApiClient {
   }
   getAccounts() {
     return this.request<UserInfo[]>("/accounts");
+  }
+  getGamePayment(id: string) {
+    return this.request<GamePayment>(
+      `/game-payments/${encodeURIComponent(id)}`,
+    );
+  }
+  approveGamePayment(id: string, accountId: string) {
+    return this.request<GamePayment>(
+      `/game-payments/${encodeURIComponent(id)}/approve`,
+      {
+        method: "POST",
+        body: JSON.stringify({ accountId }),
+      },
+    );
   }
   getAccount(id: string) {
     return this.request<UserInfo>(`/accounts/${encodeURIComponent(id)}`);
