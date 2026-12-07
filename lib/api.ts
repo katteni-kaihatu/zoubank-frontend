@@ -22,6 +22,8 @@ export type GamePayment = {
   rewardLimit: number;
   status: "PENDING" | "PAID" | "STARTED" | "SETTLED" | "REFUNDED" | "CANCELLED";
   payout: number | null;
+  bonusPercent?: number;
+  bonusCount?: number;
   expiresAt: string;
   returnUrl: string;
 };

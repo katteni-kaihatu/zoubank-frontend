@@ -86,9 +86,27 @@ export default function GamePaymentPage() {
               参加費 <strong>{payment.stake.toLocaleString()}🐘</strong>
             </p>
             <p>
-              この試合の報酬上限は {payment.rewardLimit.toLocaleString()}
+              {payment.bonusPercent
+                ? "対消滅報酬の上限は "
+                : "この試合の報酬上限は "}
+              {payment.rewardLimit.toLocaleString()}
               🐘です。報酬はゲームの結果に応じて、この支払いに使った口座へ入金されます。
             </p>
+            {payment.bonusPercent === 1 || payment.bonusPercent === 5 ? (
+              <p>
+                🐘が最初に当たったバブルを消し、大きさに応じて
+                {Math.floor((payment.stake * payment.bonusPercent) / 100)}〜
+                {Math.floor((payment.stake * payment.bonusPercent) / 100) * 10}
+                🐘を受け取れます。🐘は使うと消えます。回数上限はありません。
+              </p>
+            ) : (
+              !!payment.bonusPercent && (
+                <p>
+                  🐘を2個合体させるごとに、参加費の{payment.bonusPercent}
+                  ％を追加で受け取れます。このボーナスの回数に上限はありません。
+                </p>
+              )
+            )}
             {payment.status === "PENDING" ? (
               <>
                 <p>
