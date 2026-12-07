@@ -1,233 +1,314 @@
-import { Header } from "@/components/Header";
-import {
-  Alert,
-  Avatar,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CircularProgress,
-  Container,
-  CssBaseline,
-  Grid,
-  TextField,
-  Typography,
-} from "@mui/material";
-import BankHeader from "@/components/BankHeader";
-import { useApplication } from "@/contexts/Application";
-import { ChangeEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { Zou } from "@/components/Zou";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/router";
-import {} from "@mui/icons-material";
-import { ResoniteUser, useResoniteUser } from "@/lib/hooks";
-import { resdb2url } from "@/lib/util";
+import Link from "next/link";
+import { Alert, Button, CircularProgress, TextField } from "@mui/material";
+import ArrowForward from "@mui/icons-material/ArrowForward";
+import Check from "@mui/icons-material/Check";
+import { BankLayout } from "@/components/BankLayout";
+import {
+  RecipientField,
+  type RecipientResolution,
+} from "@/components/RecipientField";
+import { useApplication } from "@/contexts/Application";
+import type { RecipientInfo } from "@/lib/api";
+import { accountName, formatAmount, transferAmountError } from "@/lib/bank";
+import { recipientFromLink } from "@/lib/recipient";
+import styles from "@/components/BankUI.module.css";
 
-type LocalTransactionLog = {
-  status: "success" | "error";
-  amount: number;
-};
-
-const LocalTransactionLogView = (props: { log: LocalTransactionLog }) => {
-  switch (props.log.status) {
-    case "success":
-      return (
-        <Alert severity="success">
-          {props.log.amount} <Zou /> を送金しました
-        </Alert>
-      );
-    case "error":
-      return (
-        <Alert severity="error">
-          {props.log.amount} <Zou />
-          の送金に失敗しました
-        </Alert>
-      );
-  }
-};
-
-const SendCard = (props: {
-  user: ResoniteUser;
-  amount: number;
-  memo?: string;
+type Transfer = {
+  recipient: RecipientInfo;
+  amount: string;
+  memo: string;
+  senderId: string;
+  senderName: string;
   customTransactionId?: string;
-}) => {
-  const app = useApplication();
-  const [amount, setAmount] = useState<number>(props.amount);
-  const [memo, setMemo] = useState<string | undefined>(props.memo);
-  const [loading, setLoading] = useState(false);
-  const [logs, setLogs] = useState<LocalTransactionLog[]>([]);
-
-  const iconUrl = resdb2url(props.user.profile?.iconUrl ?? "").data;
-  const username = props.user.username;
-
-  const errorText = useMemo(() => {
-    if (amount > parseInt(app.userInfo?.balance ?? "0")) {
-      return "残高を超えています";
-    }
-    return null;
-  }, [amount, app.userInfo?.balance]);
-
-  const amountTextFieldOnChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      const value = parseInt(e.target.value);
-      if (!isNaN(value) && value > 0) {
-        setAmount(value);
-      }
-    },
-    [setAmount],
-  );
-  const memoTextFieldOnChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setMemo(e.target.value);
-    },
-    [setMemo],
-  );
-
-  const sendTransaction = useCallback(async () => {
-    if (loading) return;
-    try {
-      setLoading(true);
-      const pack = props.customTransactionId ? { customTransactionId: props.customTransactionId }: {};
-      const result = await app.sendTransaction(props.user.id, amount, memo, pack);
-      if (!result) {
-        throw new Error("failed to send transaction");
-      }
-      const startTime = Date.now();
-      setLogs((logs) => [{ status: "success", amount }, ...logs]);
-      await (() =>
-        new Promise((resolve) =>
-          setTimeout(resolve, Math.max(0, 1000 - (Date.now() - startTime))),
-        ))();
-      setLoading(false);
-    } catch {
-      setLoading(false);
-      setLogs((logs) => [{ status: "error", amount }, ...logs]);
-    }
-  }, [loading, app, props.user.id, amount, setLoading, setLogs, memo]);
-
-  return (
-    <Card>
-      <CardHeader title="送金" />
-      <CardContent>
-        <Box display="flex" flexDirection="column" gap={1}>
-          <Avatar
-            sx={{ width: 78, height: 78, alignSelf: "center" }}
-            src={iconUrl}
-          />
-          <Typography sx={{ fontSize: 32, textAlign: "center" }} gutterBottom>
-            {`${username} さんに送る`}
-          </Typography>
-          <TextField
-            label="金額"
-            type="number"
-            value={amount}
-            onChange={amountTextFieldOnChange}
-            error={errorText !== null}
-            helperText={errorText}
-          />
-          <TextField
-            label="メモ"
-            type="text"
-            value={memo}
-            onChange={memoTextFieldOnChange}
-          />
-          <Button
-            variant="contained"
-            fullWidth
-            sx={{ height: 64 }}
-            onClick={sendTransaction}
-            disabled={loading || errorText !== null}
-          >
-            {loading ? <CircularProgress color="primary" /> : "送金する"}
-          </Button>
-          {logs.map((log, i) => (
-            <LocalTransactionLogView key={i} log={log} />
-          ))}
-        </Box>
-      </CardContent>
-    </Card>
-  );
 };
+type Step = "input" | "confirm" | "complete";
 
-function SendPage() {
+export default function SendPage() {
   const app = useApplication();
+  const router = useRouter();
+  const [recipientInput, setRecipientInput] = useState("");
+  const [resolution, setResolution] = useState<RecipientResolution>({
+    status: "idle",
+    input: "",
+  });
+  const [amount, setAmount] = useState("");
+  const [memo, setMemo] = useState("");
+  const [step, setStep] = useState<Step>("input");
+  const [transfer, setTransfer] = useState<Transfer | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  const [error, setError] = useState("");
+  const pending = useRef(false);
+  const stepTitle = useRef<HTMLHeadingElement>(null);
+  const activeId = app.userInfo?.id;
+  const activeIdRef = useRef(activeId);
+  const {
+    amount: queryAmount,
+    memo: queryMemo,
+    customTransactionId,
+  } = router.query;
 
   useEffect(() => {
-    if (app.appReady && !app.loggedIn) {
-      // save path and query for after login
-      localStorage.setItem("redirectPath", location.pathname + location.search);
-      location.href = "/login";
+    if (!router.isReady) return;
+    setRecipientInput(recipientFromLink(router.asPath, location.origin));
+    setAmount(typeof queryAmount === "string" ? queryAmount : "");
+    setMemo(typeof queryMemo === "string" ? queryMemo : "");
+    setStep("input");
+    setError("");
+    setAttempted(false);
+  }, [
+    router.isReady,
+    router.asPath,
+    queryAmount,
+    queryMemo,
+    customTransactionId,
+  ]);
+  useEffect(() => {
+    activeIdRef.current = activeId;
+    setStep("input");
+    setTransfer(null);
+    setError("");
+  }, [activeId]);
+  useEffect(() => {
+    if (step !== "input") stepTitle.current?.focus();
+  }, [step]);
+
+  const recipient =
+    resolution.status === "resolved" &&
+    resolution.input === recipientInput.trim()
+      ? resolution.recipient
+      : null;
+  const sameAccount = !!recipient && recipient.id === activeId;
+  const amountError = transferAmountError(amount, app.userInfo?.balance ?? "0");
+  const confirm = (event: FormEvent) => {
+    event.preventDefault();
+    setAttempted(true);
+    setError("");
+    if (!app.userInfo || !recipient || sameAccount || amountError) return;
+    setTransfer({
+      recipient,
+      amount,
+      memo,
+      senderId: app.userInfo.id,
+      senderName: accountName(app.userInfo),
+      customTransactionId:
+        typeof customTransactionId === "string"
+          ? customTransactionId
+          : undefined,
+    });
+    setStep("confirm");
+  };
+  const submit = async () => {
+    if (pending.current || !transfer) return;
+    if (transfer.senderId !== activeIdRef.current) {
+      setError("送金元が変わりました。もう一度確認してください");
+      setStep("input");
+      return;
     }
-  }, [app]);
-  const router = useRouter();
-
-  const { sendTo: rawSendTo, amount: rawAmount, memo: RawMemo, customTransactionId: RawCTId } = router.query;
-
-  const resoniteUser = useResoniteUser(
-    typeof rawSendTo === "string" ? rawSendTo : "",
-  );
-  const amount =
-    typeof rawAmount === "string" &&
-    !isNaN(parseInt(rawAmount)) &&
-    parseInt(rawAmount) > 0
-      ? parseInt(rawAmount)
-      : 1;
-  const memo = typeof RawMemo === "string" ? RawMemo : undefined;
-  const customTransactionId = typeof RawCTId === "string" ? RawCTId : undefined;
+    const currentError = transferAmountError(
+      transfer.amount,
+      app.userInfo?.balance ?? "0",
+    );
+    if (currentError) {
+      setError(currentError);
+      return;
+    }
+    pending.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const sent = await app.sendTransaction(
+        transfer.recipient.id,
+        transfer.amount,
+        transfer.memo,
+        transfer.customTransactionId
+          ? { customTransactionId: transfer.customTransactionId }
+          : {},
+        transfer.senderId,
+      );
+      if (sent) setStep("complete");
+      else
+        setError(
+          "送金結果を確認できませんでした。通帳で結果を確認してから、必要に応じてもう一度お試しください",
+        );
+    } catch {
+      setError(
+        "送金結果を確認できませんでした。通帳で結果を確認してから、必要に応じてもう一度お試しください",
+      );
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  };
 
   return (
-    <Box>
-      <CssBaseline />
-      <Header />
-      <BankHeader />
-      <Container sx={{ paddingTop: 2, height: "100%" }} maxWidth="md">
-        <Grid
-          item
-          xs={12}
-          md={8}
-          display="flex"
-          alignSelf="center"
-          flexDirection="column"
-          gap={1}
-        >
-          {app.appReady &&
-            app.loggedIn &&
-            app.userInfo &&
-            resoniteUser.status === "success" && (
-              <>
-                <Card>
-                  <CardContent>
-                    <Typography sx={{ fontSize: 14 }} gutterBottom>
-                      {app.userInfo.branchName} {app.userInfo.accountNumber}
-                    </Typography>
-                    <Typography sx={{ fontSize: 36, textAlign: "right" }}>
-                      {app.userInfo.balance} <Zou height="40px" width="40px" />
-                    </Typography>
-                  </CardContent>
-                </Card>
-
-                <SendCard
-                  user={resoniteUser.data}
-                  amount={amount}
-                  memo={memo}
-                  customTransactionId={customTransactionId}
+    <BankLayout
+      title="送金"
+      description="送金先を貼り付けると、口座情報を確認できます。"
+    >
+      <div className={styles.narrow}>
+        <ol className={styles.steps} aria-label="送金の手順">
+          {(["input", "confirm", "complete"] as const).map((value, index) => (
+            <li key={value} aria-current={step === value ? "step" : undefined}>
+              {["入力", "確認", "完了"][index]}
+            </li>
+          ))}
+        </ol>
+        <section className={styles.panel} aria-label="送金手続き">
+          {step === "input" && (
+            <form onSubmit={confirm} noValidate>
+              <div className={styles.panelHeading}>
+                <h2>送金内容</h2>
+                <p>口座残高 {formatAmount(app.userInfo?.balance ?? "0")} 🐘</p>
+              </div>
+              <div className={styles.formBody}>
+                <RecipientField
+                  value={recipientInput}
+                  onChange={setRecipientInput}
+                  resolution={resolution}
+                  onResolve={setResolution}
+                  disabled={busy}
                 />
-              </>
-            )}
-          {resoniteUser.status === "loading" ||
-            (!app.loggedIn && <Alert severity="info">読み込み中</Alert>)}
-          {resoniteUser.status === "error" && (
+                {sameAccount && (
+                  <Alert severity="info">
+                    送金元と同じ口座です。別の口座を指定するか、送金元を切り替えてください。
+                  </Alert>
+                )}
+                <TextField
+                  label="送金額"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                  fullWidth
+                  required
+                  disabled={busy}
+                  error={(attempted || !!amount) && !!amountError}
+                  helperText={
+                    (attempted || !!amount) && amountError
+                      ? amountError
+                      : "単位：🐘"
+                  }
+                  inputProps={{ inputMode: "decimal", autoComplete: "off" }}
+                />
+                <TextField
+                  label="メモ（任意）"
+                  value={memo}
+                  onChange={(event) => setMemo(event.target.value)}
+                  fullWidth
+                  multiline
+                  minRows={2}
+                  disabled={busy}
+                  helperText="相手の取引履歴にも表示されます"
+                />
+                {error && <Alert severity="error">{error}</Alert>}
+                <div className={styles.formActions}>
+                  <Button
+                    type="submit"
+                    variant="contained"
+                    disabled={
+                      busy || !recipient || sameAccount || !!amountError
+                    }
+                    endIcon={<ArrowForward />}
+                  >
+                    確認画面へ
+                  </Button>
+                </div>
+              </div>
+            </form>
+          )}
+          {step === "confirm" && transfer && (
             <>
-              <Alert severity="error">
-                「{rawSendTo}」をIDに持つユーザーは見つかりませんでした。
-              </Alert>
+              <div className={styles.panelHeading}>
+                <h2 ref={stepTitle} tabIndex={-1}>
+                  送金内容の確認
+                </h2>
+              </div>
+              <div className={styles.formBody}>
+                <div>
+                  <p className={styles.formLabel}>送金額</p>
+                  <p className={styles.confirmAmount}>
+                    {formatAmount(transfer.amount)} <small>🐘</small>
+                  </p>
+                </div>
+                <dl className={styles.confirmDetails}>
+                  <dt>送金元</dt>
+                  <dd>{transfer.senderName}</dd>
+                  <dt>口座名義</dt>
+                  <dd>
+                    <strong>{transfer.recipient.accountName}</strong>
+                  </dd>
+                  <dt>支店名</dt>
+                  <dd>{transfer.recipient.branchName}</dd>
+                  <dt>口座番号</dt>
+                  <dd>{transfer.recipient.accountNumber}</dd>
+                  <dt>メモ</dt>
+                  <dd>{transfer.memo || "なし"}</dd>
+                </dl>
+                <p className={styles.help}>
+                  送金先と金額をご確認ください。「送金する」を押すと実行されます。
+                </p>
+                {error && (
+                  <Alert severity="error">
+                    {error} <Link href="/passbook">通帳を見る</Link>
+                  </Alert>
+                )}
+                <div className={styles.formActions}>
+                  <Button
+                    variant="outlined"
+                    disabled={busy}
+                    onClick={() => {
+                      setError("");
+                      setStep("input");
+                    }}
+                  >
+                    入力に戻る
+                  </Button>
+                  <Button
+                    variant="contained"
+                    onClick={submit}
+                    disabled={busy}
+                    endIcon={
+                      busy ? (
+                        <CircularProgress size={16} color="inherit" />
+                      ) : (
+                        <ArrowForward />
+                      )
+                    }
+                  >
+                    {busy ? "送金中…" : "送金する"}
+                  </Button>
+                </div>
+              </div>
             </>
           )}
-        </Grid>
-      </Container>
-    </Box>
+          {step === "complete" && transfer && (
+            <div className={styles.success}>
+              <span className={styles.successIcon}>
+                <Check sx={{ fontSize: 32 }} />
+              </span>
+              <h2 ref={stepTitle} tabIndex={-1}>
+                送金が完了しました
+              </h2>
+              <p>{transfer.recipient.accountName} さんへ送金しました。</p>
+              <div className={styles.confirmAmount}>
+                {formatAmount(transfer.amount)} <small>🐘</small>
+              </div>
+              <div
+                className={styles.formActions}
+                style={{ justifyContent: "flex-start", marginTop: 24 }}
+              >
+                <Button component={Link} href="/" variant="outlined">
+                  ホームへ
+                </Button>
+                <Button component={Link} href="/passbook" variant="contained">
+                  通帳を見る
+                </Button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </BankLayout>
   );
 }
-
-export default SendPage;

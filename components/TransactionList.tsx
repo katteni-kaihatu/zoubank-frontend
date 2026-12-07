@@ -1,149 +1,166 @@
-import { Transaction, useApplication } from "@/contexts/Application";
-import {
-  Box,
-  Button,
-  Card,
-  CardActions,
-  CardContent,
-  Typography,
-} from "@mui/material";
-import { useApi } from "@/contexts/Api";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Zou } from "@/components/Zou";
-
-const usernameCache = new Map<
-  string,
-  Promise<{ data: string; updatedAt: number }>
->();
-const useUsername = (userId: string) => {
-  const api = useApi();
-  const [username, setUserName] = useState<string>();
-  useEffect(() => {
-    if (userId.startsWith("U-")) {
-      (async () => {
-        try {
-          const cachePromise = usernameCache.get(userId);
-          const cached = cachePromise ? await cachePromise : undefined;
-
-          if (cached && Date.now() - cached.updatedAt < 1000 * 60 * 60) {
-            setUserName(cached.data);
-            return;
-          }
-
-          const request = (async () => {
-            try {
-              const { username } =
-                await api.getResoniteUserDataFromUserId(userId);
-              return { data: username, updatedAt: Date.now() };
-            } catch (e) {
-              console.error(e);
-              return { data: userId, updatedAt: Date.now() };
-            }
-          })();
-
-          usernameCache.set(userId, request);
-
-          setUserName((await request).data);
-        } catch (e) {
-          console.error(e);
-        }
-      })();
-    }
-  }, [api, userId]);
-
-  return username ?? userId;
-};
-
-function TransactionElement(props: {
-  senderUserId: string;
-  transaction: Transaction;
-}) {
-  const app = useApplication();
-  const username = useUsername(
-    props.transaction.senderUserId === props.senderUserId
-      ? props.transaction.recipient.resoniteUserId || props.transaction.recipient.id
-      : props.transaction.sender.resoniteUserId || props.transaction.sender.id,
-  );
-
-  return (
-    <Card key={props.transaction.id}>
-      <CardContent>
-        <Typography sx={{ fontSize: 14 }} color="text.secondary" gutterBottom>
-          {new Date(props.transaction.createdAt).toLocaleString()}
-        </Typography>
-        <Typography sx={{ fontSize: 14 }}>
-          {props.transaction.senderUserId === app.userInfo?.id
-            ? "送金"
-            : "受取"}
-        </Typography>
-        <Typography>{username}</Typography>
-        <Typography>
-          {props.transaction.amount} <Zou width="18px" height="18px" />
-        </Typography>
-        {props.transaction.externalData !== null &&
-          typeof props.transaction.externalData === "object" &&
-          "memo" in props.transaction.externalData &&
-          typeof props.transaction.externalData.memo === "string" && (
-            <Typography>{props.transaction.externalData.memo}</Typography>
-          )}
-      </CardContent>
-    </Card>
-  );
-}
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Button } from "@mui/material";
+import ArrowForward from "@mui/icons-material/ArrowForward";
+import { type Transaction, useApplication } from "@/contexts/Application";
+import { accountName, formatAmount, sortedTransactions } from "@/lib/bank";
+import styles from "./BankUI.module.css";
 
 export type TransactionListProps = {
   incomingTransfers: Transaction[];
   outgoingTransfers: Transaction[];
+  full?: boolean;
 };
 
-function TransactionList(props: TransactionListProps) {
-  const app = useApplication();
-
-  const [viewSize, setViewSize] = useState(5);
-
-  const { incomingTransfers, outgoingTransfers } = props;
+export default function TransactionList({
+  incomingTransfers,
+  outgoingTransfers,
+  full = false,
+}: TransactionListProps) {
+  const { userInfo } = useApplication();
+  const [filter, setFilter] = useState("all");
+  const [viewSize, setViewSize] = useState(20);
   const transactions = useMemo(
-    () =>
-      incomingTransfers
-        .concat(outgoingTransfers)
-        .sort((a, b) => {
-          return (
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-          );
-        })
-        .slice(0, viewSize),
-    [incomingTransfers, outgoingTransfers, viewSize],
+    () => sortedTransactions(incomingTransfers, outgoingTransfers),
+    [incomingTransfers, outgoingTransfers],
   );
-
-  const addViewSize = useCallback(() => {
-    setViewSize((size) => size + 5);
-  }, [setViewSize]);
+  const filtered = transactions.filter(
+    (item) =>
+      filter === "all" ||
+      (filter === "outgoing"
+        ? item.senderUserId === userInfo?.id
+        : item.senderUserId !== userInfo?.id),
+  );
+  const visible = filtered.slice(0, full ? viewSize : 5);
 
   return (
-    <Card>
-      <CardContent>
-        <Typography sx={{ fontSize: 14 }} gutterBottom>
-          取引履歴
-        </Typography>
-        <Box display="flex" flexDirection="column" gap={2}>
-          {transactions.map((transaction) => {
-            return (
-              <TransactionElement
-                key={transaction.id}
-                senderUserId={app.userInfo?.id || ""}
-                transaction={transaction}
-              />
-            );
-          })}
-        </Box>
-      </CardContent>
-      <CardActions sx={{ flexDirection: "row-reverse" }}>
-        <Button size="small" onClick={addViewSize}>
-          もっと見る
-        </Button>
-      </CardActions>
-    </Card>
+    <section
+      className={styles.panel}
+      aria-label={full ? "入出金明細" : "最近の取引"}
+    >
+      <div className={styles.panelHeading}>
+        <div>
+          <h2>{full ? "入出金明細" : "最近の取引"}</h2>
+          {full && <p>{filtered.length}件の取引</p>}
+        </div>
+        {full ? (
+          <div className={styles.filters} role="group" aria-label="取引の種類">
+            {[
+              ["all", "すべて"],
+              ["incoming", "入金"],
+              ["outgoing", "出金"],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                className={styles.filter}
+                aria-pressed={filter === value}
+                onClick={() => {
+                  setFilter(value);
+                  setViewSize(20);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <Link href="/passbook" className={styles.textLink}>
+            通帳を見る
+            <ArrowForward sx={{ fontSize: 15 }} />
+          </Link>
+        )}
+      </div>
+      {visible.length ? (
+        <table className={styles.ledger}>
+          <caption className={styles.srOnly}>
+            {full ? "入出金明細" : "最近5件の取引"}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">取引日時</th>
+              <th scope="col">お取引先</th>
+              <th scope="col">摘要</th>
+              <th scope="col" style={{ textAlign: "right" }}>
+                入出金額
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((item) => {
+              const outgoing = item.senderUserId === userInfo?.id;
+              const peer = outgoing ? item.recipient : item.sender;
+              const date = new Date(item.createdAt);
+              const memo =
+                item.externalData &&
+                typeof item.externalData === "object" &&
+                "memo" in item.externalData &&
+                typeof item.externalData.memo === "string"
+                  ? item.externalData.memo
+                  : "";
+              return (
+                <tr
+                  key={item.id}
+                  className={outgoing ? undefined : styles.incoming}
+                >
+                  <td className={styles.date}>
+                    <time dateTime={item.createdAt}>
+                      {date.toLocaleDateString("ja-JP", {
+                        year: "numeric",
+                        month: "2-digit",
+                        day: "2-digit",
+                      })}
+                      <small>
+                        {date.toLocaleTimeString("ja-JP", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </small>
+                    </time>
+                  </td>
+                  <td>
+                    <div className={styles.counterparty}>
+                      <div className={styles.counterpartyText}>
+                        <strong>{accountName(peer)}</strong>
+                        <small>{outgoing ? "送金" : "受取"}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td className={styles.memo}>
+                    {memo || <span aria-label="摘要なし">—</span>}
+                  </td>
+                  <td className={styles.transactionAmount}>
+                    {outgoing ? "−" : "+"}
+                    {formatAmount(item.amount)}
+                    <small>🐘</small>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : (
+        <div className={styles.empty}>
+          <strong>
+            {transactions.length
+              ? "該当する取引はありません"
+              : "まだ取引はありません"}
+          </strong>
+          {!transactions.length && (
+            <p>
+              <Link href="/receive" className={styles.textLink}>
+                受取情報を確認する
+              </Link>
+            </p>
+          )}
+        </div>
+      )}
+      {full && filtered.length > viewSize && (
+        <div className={styles.panelFooter}>
+          <Button onClick={() => setViewSize((size) => size + 20)}>
+            さらに20件表示
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }
-
-export default TransactionList;

@@ -18,7 +18,7 @@ export const Header = () => {
           <Zou />
           Bank &nbsp;
           <Typography variant="subtitle2" display="inline">
-            via Resonite.Love
+            via KokoAuth
           </Typography>
         </Typography>
         <LanguageButton language={language} setLanguage={setLanguage} />

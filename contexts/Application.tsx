@@ -4,57 +4,59 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useApi } from "@/contexts/Api";
+import { ApiError, type RecipientAddress } from "@/lib/api";
 
 export type UserInfo = {
   id: string;
   accountNumber: string;
+  accountName?: string | null;
+  ownerId?: string | null;
   balance: string;
   branchName: string;
   resoniteUserId: string | null;
   authUserId?: string | null;
   displayName?: string | null;
   role: string;
-
   incomingTransfers?: Transaction[];
   outgoingTransfers?: Transaction[];
 };
-
 export type Transaction = {
   id: number;
   amount: string;
   createdAt: string;
   senderUserId: string;
   recipientUserId: string;
-
   sender: UserInfo;
   recipient: UserInfo;
-
   externalData?: unknown;
 };
-
 type ApplicationContextType = {
   appReady: boolean;
   loggedIn: boolean;
-
+  loading: boolean;
+  transferring: boolean;
+  error: string;
   userInfo: UserInfo | null;
-
+  ownerInfo: UserInfo | null;
+  accounts: UserInfo[];
   logout: () => void;
-  reloadUserInfo: () => void;
+  reloadUserInfo: (preferredId?: string) => Promise<void>;
+  selectAccount: (id: string) => Promise<void>;
   sendTransaction: (
-    recipientUserId: string,
-    amount: number,
+    recipient: string | RecipientAddress,
+    amount: string | number,
     memo?: string,
     customData?: Record<string, unknown>,
+    senderId?: string,
   ) => Promise<boolean>;
 };
-
 const ApplicationContext = createContext<ApplicationContextType | undefined>(
   undefined,
 );
-
 export const ApplicationProvider = ({
   children,
 }: {
@@ -63,112 +65,145 @@ export const ApplicationProvider = ({
   const api = useApi();
   const [appReady, setAppReady] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
-
+  const [loading, setLoading] = useState(false);
+  const [transferring, setTransferring] = useState(false);
+  const [error, setError] = useState("");
+  const [accounts, setAccounts] = useState<UserInfo[]>([]);
+  const [ownerInfo, setOwnerInfo] = useState<UserInfo | null>(null);
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
-
+  const selected = useRef("");
+  const generation = useRef(0);
+  const reloadUserInfo = useCallback(
+    async (preferredId?: string) => {
+      const version = ++generation.current;
+      setLoading(true);
+      try {
+        const list = await api.getAccounts();
+        const owner = list.find((account) => !account.ownerId);
+        if (!owner) throw new Error("口座情報が見つかりません");
+        const candidate = preferredId ?? selected.current ?? "";
+        const saved =
+          candidate || localStorage.getItem(`zoubank-account:${owner.id}`);
+        const id = list.some((account) => account.id === saved)
+          ? saved!
+          : owner.id;
+        const account = await api.getAccount(id);
+        if (generation.current !== version) return;
+        selected.current = id;
+        localStorage.setItem(`zoubank-account:${owner.id}`, id);
+        setAccounts(list);
+        setOwnerInfo(owner);
+        setUserInfo(account);
+        setLoggedIn(true);
+        setError("");
+      } catch (error) {
+        if (generation.current !== version) return;
+        if (error instanceof ApiError && error.status === 401) {
+          setError("");
+          setLoggedIn(false);
+          setUserInfo(null);
+          setAccounts([]);
+        } else
+          setError(
+            error instanceof Error
+              ? error.message
+              : "口座情報を取得できませんでした",
+          );
+      } finally {
+        if (generation.current === version) {
+          setAppReady(true);
+          setLoading(false);
+        }
+      }
+    },
+    [api],
+  );
+  useEffect(() => {
+    void reloadUserInfo();
+  }, [reloadUserInfo]);
+  const selectAccount = useCallback(
+    async (id: string) => {
+      if (!transferring) await reloadUserInfo(id);
+    },
+    [reloadUserInfo, transferring],
+  );
   const logout = useCallback(() => {
-    // cookie connect.sid を消す
-    api.logout().then((result) => {
-      if (result) {
+    void api.logout().then((ok) => {
+      if (ok) {
+        generation.current++;
         setLoggedIn(false);
+        setUserInfo(null);
+        setAccounts([]);
       }
     });
   }, [api]);
-
-  const reloadUserInfo = useCallback(() => {
-    api
-      .getUserInfo()
-      .then((userInfo) => {
-        if (userInfo) {
-          setLoggedIn(true);
-          setUserInfo(userInfo);
-        } else {
-          setLoggedIn(false);
-        }
-      })
-      .catch(() => {
-        setLoggedIn(false);
-      });
-  }, [api]);
-
   const sendTransaction = useCallback(
-    async (recipientUserId: string, amount: number, memo?: string, customData: Record<string, unknown> = {}) => {
-      if (!userInfo) return false;
-      if (amount <= 0) {
-        console.error("invalid amount");
-        return false;
-      }
-
-      if (!recipientUserId) {
-        console.error("invalid recipientUserId");
-        return false;
-      }
-      if (
+    async (
+      recipient: string | RecipientAddress,
+      amount: string | number,
+      memo?: string,
+      customData: Record<string, unknown> = {},
+      senderId?: string,
+    ) => {
+      const source = senderId ?? selected.current;
+      if (!source || transferring) return false;
+      setTransferring(true);
+      try {
         await api.sendTransfer({
-          senderId: userInfo.id,
-          recipientId: recipientUserId,
-          amount: amount,
+          senderId: source,
+          ...(typeof recipient === "string"
+            ? { recipientId: recipient }
+            : { recipient }),
+          amount,
           memo,
-          customData
-        })
-      ) {
-        reloadUserInfo();
+          customData,
+        });
+        await reloadUserInfo(source);
         return true;
-      } else {
-        return false;
+      } finally {
+        setTransferring(false);
       }
     },
-    [api, userInfo, reloadUserInfo],
+    [api, reloadUserInfo, transferring],
   );
-
-  useEffect(() => {
-    if (!api) {
-      console.log("api is not initialized");
-    }
-
-    api
-      .getUserInfo()
-      .then((userInfo) => {
-        console.log(userInfo);
-        if (userInfo) {
-          setLoggedIn(true);
-          setUserInfo(userInfo);
-        } else {
-          setLoggedIn(false);
-        }
-
-        setAppReady(true);
-      })
-      .catch(() => {
-        setLoggedIn(false);
-        setAppReady(true);
-      });
-  }, [api]);
-
-  const value = useMemo(() => {
-    return {
+  const value = useMemo(
+    () => ({
       appReady,
       loggedIn,
-      logout,
+      loading,
+      transferring,
+      error,
       userInfo,
+      ownerInfo,
+      accounts,
+      logout,
       reloadUserInfo,
+      selectAccount,
       sendTransaction,
-    };
-  }, [appReady, loggedIn, logout, userInfo, reloadUserInfo, sendTransaction]);
-
+    }),
+    [
+      appReady,
+      loggedIn,
+      loading,
+      transferring,
+      error,
+      userInfo,
+      ownerInfo,
+      accounts,
+      logout,
+      reloadUserInfo,
+      selectAccount,
+      sendTransaction,
+    ],
+  );
   return (
     <ApplicationContext.Provider value={value}>
       {children}
     </ApplicationContext.Provider>
   );
 };
-
 export const useApplication = () => {
   const context = useContext(ApplicationContext);
-  if (context === undefined) {
-    throw new Error(
-      "useApplicationContext must be used within a ApplicationProvider",
-    );
-  }
+  if (!context) throw new Error("ApplicationProvider is required");
   return context;
 };

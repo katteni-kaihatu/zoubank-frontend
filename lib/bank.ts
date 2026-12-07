@@ -1,0 +1,76 @@
+import type { Transaction, UserInfo } from "../contexts/Application";
+
+export function formatAmount(value: string | number): string {
+  const text = String(value);
+  if (!/^-?\d+(?:\.\d+)?$/.test(text)) return text;
+  const [integer, fraction] = text.split(".");
+  const decimals = fraction?.replace(/0+$/, "");
+  return (
+    integer.replace(/\B(?=(\d{3})+(?!\d))/g, ",") +
+    (decimals ? `.${decimals}` : "")
+  );
+}
+
+export function accountName(
+  user: Pick<
+    UserInfo,
+    "accountName" | "displayName" | "resoniteUserId" | "accountNumber"
+  >,
+): string {
+  return (
+    user.accountName ||
+    user.displayName ||
+    user.resoniteUserId ||
+    `口座 ${user.accountNumber}`
+  );
+}
+
+export function sortedTransactions(
+  incoming: Transaction[],
+  outgoing: Transaction[],
+): Transaction[] {
+  return [
+    ...new Map(
+      [...incoming, ...outgoing].map((item) => [item.id, item]),
+    ).values(),
+  ].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+}
+
+function normalizeDecimal(value: string): string {
+  const [integer, fraction = ""] = value.split(".");
+  const whole = integer.replace(/^0+(?=\d)/, "");
+  const decimals = fraction.replace(/0+$/, "");
+  return whole + (decimals ? `.${decimals}` : "");
+}
+
+function compareDecimal(left: string, right: string): number {
+  const [li, lf = ""] = normalizeDecimal(left).split(".");
+  const [ri, rf = ""] = normalizeDecimal(right).split(".");
+  if (li.length !== ri.length) return li.length - ri.length;
+  if (li !== ri) return li > ri ? 1 : -1;
+  const places = Math.max(lf.length, rf.length);
+  const a = lf.padEnd(places, "0"),
+    b = rf.padEnd(places, "0");
+  return a === b ? 0 : a > b ? 1 : -1;
+}
+
+export function transferAmountError(
+  value: string,
+  balance: string,
+): string | null {
+  if (
+    !/^\d+(?:\.\d+)?$/.test(value) ||
+    value.length > 256 ||
+    Number(value) <= 0
+  ) {
+    return "0より大きい金額を入力してください";
+  }
+  if (!/^\d{1,35}(?:\.\d{1,30})?$/.test(value))
+    return "金額は整数部35桁・小数部30桁までにしてください";
+  if (!/^\d+(?:\.\d+)?$/.test(balance) || compareDecimal(value, balance) > 0) {
+    return "口座残高を超えています";
+  }
+  return null;
+}

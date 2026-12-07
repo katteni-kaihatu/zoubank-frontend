@@ -1,113 +1,138 @@
-import {
-  Box,
-  Button,
-  Card,
-  CardActions,
-  CardContent,
-  CardHeader,
-  Container,
-  CssBaseline,
-  TextField,
-} from "@mui/material";
-import { Header } from "@/components/Header";
-import BankHeader from "@/components/BankHeader";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { Alert, Button, TextField } from "@mui/material";
+import { BankLayout } from "@/components/BankLayout";
 import { useApplication } from "@/contexts/Application";
-import { useEffect, useState } from "react";
 import { useApi } from "@/contexts/Api";
+import type { AccountUpdate } from "@/lib/api";
+import { CopyButton } from "@/components/CopyButton";
+import { accountNameHelp, validAccountName } from "@/lib/accountFields";
+import { accountName } from "@/lib/bank";
+import styles from "@/components/BankUI.module.css";
 
-function SettingsPage() {
-  const app = useApplication();
+export default function SettingsPage() {
+  const { userInfo, reloadUserInfo } = useApplication();
   const api = useApi();
-
-  const [branchName, setBranchName] = useState<string>("");
-  const [accountNumber, setAccountNumber] = useState<string>("");
-
+  const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
+    null,
+  );
+  const id = userInfo?.id;
+  const initialName = userInfo ? accountName(userInfo) : "";
+  const initialBranch = userInfo?.branchName ?? "";
+  const initialNumber = userInfo?.accountNumber ?? "";
   useEffect(() => {
-    if (app.appReady && !app.loggedIn) {
-      location.href = "/login";
-    }
-
-    if (app.appReady) {
-      console.log(app.userInfo);
-      setBranchName(app.userInfo?.branchName ?? "");
-      setAccountNumber(app.userInfo?.accountNumber ?? "");
-    }
-  }, [app]);
-
-  const handleSave = async () => {
-    if (
-      branchName.length === 0 ||
-      accountNumber.length !== 7 ||
-      isNaN(Number(accountNumber))
-    ) {
-      return;
-    }
-
-    // save
-    await api.updateUserInfo({
-      accountNumber: accountNumber,
-      branchName: branchName,
-    });
-
-    app.reloadUserInfo();
+    setName(initialName);
+  }, [id, initialName]);
+  useEffect(() => {
+    setMessage(null);
+  }, [id]);
+  const changes: AccountUpdate = {
+    ...(name !== initialName ? { accountName: name } : {}),
   };
-
+  const valid =
+    (!changes.accountName || validAccountName(name)) && !!name.trim();
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!id || !valid || !Object.keys(changes).length || saving) return;
+    setSaving(true);
+    setMessage(null);
+    try {
+      await api.updateAccount(id, changes);
+      await reloadUserInfo(id);
+      setMessage({ ok: true, text: "口座設定を保存しました" });
+    } catch (error) {
+      setMessage({
+        ok: false,
+        text: error instanceof Error ? error.message : "保存できませんでした",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
   return (
-    <Box>
-      <CssBaseline />
-      <Header />
-      <BankHeader />
-      <Container sx={{ paddingTop: 2, height: "100%" }} maxWidth="md">
-        <Button size="large" variant="outlined" href="/">
-          {"< 戻る"}
+    <BankLayout
+      title="口座管理"
+      action={
+        <Button
+          component={Link}
+          href="/accounts/new"
+          variant="outlined"
+          disabled={saving}
+        >
+          口座を作る
         </Button>
-      </Container>
-      <Container sx={{ paddingTop: 2, height: "100%" }} maxWidth="sm">
-        <Card>
-          <CardHeader title="口座設定" />
-          <CardContent>
-            <Box display="flex" flexDirection="column" gap={2}>
-              <TextField
-                label="支店名"
-                value={branchName}
-                onChange={(e) => setBranchName(e.target.value)}
-                fullWidth
-                error={branchName.length === 0}
-                helperText={
-                  branchName.length === 0 ? "支店名を入力してください" : ""
-                }
-                disabled={!app.appReady}
-              />
-              <TextField
-                label="口座番号"
-                value={accountNumber}
-                onChange={(e) => setAccountNumber(e.target.value)}
-                fullWidth
-                error={
-                  accountNumber.length !== 7 || isNaN(Number(accountNumber))
-                }
-                helperText={
-                  accountNumber.length !== 7 || isNaN(Number(accountNumber))
-                    ? "口座番号は7桁の数字で入力してください"
-                    : ""
-                }
-                disabled={!app.appReady}
-              />
-            </Box>
-          </CardContent>
-          <CardActions>
+      }
+    >
+      <section className={`${styles.panel} ${styles.narrow}`}>
+        <div className={styles.panelHeading}>
+          <h2>選択中の口座</h2>
+        </div>
+        <form className={styles.formBody} onSubmit={save}>
+          <TextField
+            label="口座名義"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            required
+            disabled={saving}
+            error={name !== initialName && !validAccountName(name)}
+            helperText={accountNameHelp}
+          />
+          {[
+            {
+              label: "支店名",
+              value: initialBranch,
+              copyValue: initialBranch,
+              copyLabel: "支店名",
+            },
+            {
+              label: "口座番号",
+              value: initialNumber,
+              copyValue: `${initialBranch} / ${initialNumber}`,
+              copyLabel: "支店名・口座番号",
+            },
+          ].map((field) => (
+            <div key={field.label}>
+              <h3 className={styles.formLabel}>{field.label}</h3>
+              <div className={styles.copyBox}>
+                <code>{field.value}</code>
+                <CopyButton
+                  key={`${id}-${field.label}`}
+                  value={field.copyValue}
+                  label={field.copyLabel}
+                />
+              </div>
+            </div>
+          ))}
+          {id && (
+            <div>
+              <h3 className={styles.formLabel}>口座ID</h3>
+              <div className={styles.copyBox}>
+                <code>{id}</code>
+                <CopyButton key={id} value={id} label="口座ID" />
+              </div>
+            </div>
+          )}
+          <p className={styles.help}>
+            支店名・口座番号は作成後に変更できません。口座名義はKokoAuthの表示名とは別に保存されます。
+          </p>
+          {message && (
+            <Alert severity={message.ok ? "success" : "error"}>
+              {message.text}
+            </Alert>
+          )}
+          <div className={styles.formActions}>
             <Button
               variant="contained"
-              sx={{ marginLeft: "auto" }}
-              onClick={handleSave}
+              type="submit"
+              disabled={!valid || !Object.keys(changes).length || saving}
             >
-              保存
+              {saving ? "保存中…" : "変更を保存"}
             </Button>
-          </CardActions>
-        </Card>
-      </Container>
-    </Box>
+          </div>
+        </form>
+      </section>
+    </BankLayout>
   );
 }
-
-export default SettingsPage;

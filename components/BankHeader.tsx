@@ -1,104 +1,89 @@
-import {
-  AppBar,
-  Button,
-  Container,
-  Menu,
-  MenuItem,
-  Toolbar,
-  Typography,
-} from "@mui/material";
-import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { Divider, Menu, MenuItem } from "@mui/material";
+import KeyboardArrowDown from "@mui/icons-material/KeyboardArrowDown";
 import { useApplication } from "@/contexts/Application";
-import { useState } from "react";
-import { Zou } from "@/components/Zou";
+import { useTranslation } from "@/contexts/Translation";
+import { LanguageButton } from "./LanguageButton";
+import { Zou } from "./Zou";
+import { accountName } from "@/lib/bank";
+import { authOrigin } from "@/lib/config";
+import styles from "./BankUI.module.css";
 
-export type BankHeaderProps = {
-  children?: React.ReactNode;
-};
-
-function BankHeader(_props: BankHeaderProps) {
+export default function BankHeader({ children }: { children?: ReactNode }) {
   const app = useApplication();
-
-  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const open = Boolean(anchorEl);
-
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
-  const handleClose = () => {
-    setAnchorEl(null);
-  };
-
-  if (!app.loggedIn) {
-    return (
-      <AppBar position="relative" color="primary" elevation={1}>
-        <Container>
-          <Toolbar variant="dense">
-            <Typography
-              variant="h6"
-              color="inherit"
-              component="div"
-              sx={{ flexGrow: 1 }}
-            >
-              <Zou />銀 &nbsp;
-              <Typography variant="subtitle1" display="inline">
-                未ログイン
-              </Typography>
-            </Typography>
-          </Toolbar>
-        </Container>
-      </AppBar>
-    );
-  }
-
+  const { language, setLanguage } = useTranslation();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const name =
+    app.ownerInfo?.displayName ||
+    (app.ownerInfo ? accountName(app.ownerInfo) : "アカウント");
   return (
-    <AppBar position="relative" color="primary" elevation={1}>
-      <Container>
-        <Toolbar variant="dense">
-          <Typography
-            variant="h6"
-            color="inherit"
-            component="div"
-            sx={{ flexGrow: 1 }}
-          >
-            <Zou />銀 &nbsp;
-            <Typography variant="subtitle1" display="inline">
-              {app.userInfo?.branchName} {app.userInfo?.accountNumber}
-            </Typography>
-          </Typography>
-          <Button variant="text" color="inherit" onClick={handleClick}>
-            <Typography>{app.userInfo?.displayName || app.userInfo?.resoniteUserId || app.userInfo?.accountNumber}</Typography>
-            <ArrowDropDownIcon />
-          </Button>
-          <Menu
-            id="basic-menu"
-            anchorEl={anchorEl}
-            open={open}
-            onClose={handleClose}
-            MenuListProps={{
-              "aria-labelledby": "basic-button",
-            }}
-          >
-            <MenuItem
-              onClick={() => {
-                window.open("https://auth.resonite.love/", "_blank");
-              }}
+    <header className={styles.header}>
+      <div className={styles.headerInner}>
+        <Link className={styles.logo} href="/" aria-label="🐘銀行 ホーム">
+          <span className={styles.logoIcon}>
+            <Zou width="30px" height="30px" />
+          </span>
+          <span>
+            <span className={styles.logoName}>銀行</span>
+          </span>
+        </Link>
+        {children}
+        {app.loggedIn ? (
+          <>
+            <button
+              className={styles.accountButton}
+              id="account-menu-button"
+              aria-haspopup="menu"
+              aria-expanded={!!anchor}
+              aria-controls={anchor ? "account-menu" : undefined}
+              onClick={(event) => setAnchor(event.currentTarget)}
             >
-              ログイン設定
-            </MenuItem>
-            <MenuItem
-              onClick={() => {
-                location.href = "/settings";
-              }}
+              <span className={styles.accountName}>{name}</span>
+              <KeyboardArrowDown fontSize="small" />
+            </button>
+            <Menu
+              id="account-menu"
+              anchorEl={anchor}
+              open={!!anchor}
+              onClose={() => setAnchor(null)}
+              MenuListProps={{ "aria-labelledby": "account-menu-button" }}
             >
-              口座設定
-            </MenuItem>
-            <MenuItem onClick={app.logout}>ログアウト</MenuItem>
-          </Menu>
-        </Toolbar>
-      </Container>
-    </AppBar>
+              <MenuItem
+                component={Link}
+                href="/settings"
+                onClick={() => setAnchor(null)}
+              >
+                口座管理
+              </MenuItem>
+              <MenuItem
+                component="a"
+                href={new URL("/", authOrigin).href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setAnchor(null)}
+              >
+                KokoAuthのアカウント設定
+              </MenuItem>
+              <Divider />
+              <li style={{ padding: "8px 16px", listStyle: "none" }}>
+                <LanguageButton language={language} setLanguage={setLanguage} />
+              </li>
+              <Divider />
+              <MenuItem
+                onClick={() => {
+                  setAnchor(null);
+                  app.logout();
+                }}
+              >
+                ログアウト
+              </MenuItem>
+            </Menu>
+          </>
+        ) : (
+          <LanguageButton language={language} setLanguage={setLanguage} />
+        )}
+      </div>
+    </header>
   );
 }
-
-export default BankHeader;

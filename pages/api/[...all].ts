@@ -10,7 +10,10 @@ export const config = {
 };
 
 const proxy = createProxyMiddleware({
-  target: process.env.NEXT_PUBLIC_API_URL ?? "http://backend:3000",
+  target:
+    process.env.BACKEND_ORIGIN ??
+    process.env.NEXT_PUBLIC_API_URL ??
+    "http://backend:3000",
   changeOrigin: true,
   pathRewrite: {
     "^/api": "", // /apiを削除
