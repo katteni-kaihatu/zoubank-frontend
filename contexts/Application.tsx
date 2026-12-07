@@ -13,7 +13,9 @@ export type UserInfo = {
   accountNumber: string;
   balance: string;
   branchName: string;
-  resoniteUserId: string;
+  resoniteUserId: string | null;
+  authUserId?: string | null;
+  displayName?: string | null;
   role: string;
 
   incomingTransfers?: Transaction[];

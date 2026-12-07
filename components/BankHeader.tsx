@@ -67,7 +67,7 @@ function BankHeader(_props: BankHeaderProps) {
             </Typography>
           </Typography>
           <Button variant="text" color="inherit" onClick={handleClick}>
-            <Typography>{app.userInfo?.resoniteUserId}</Typography>
+            <Typography>{app.userInfo?.displayName || app.userInfo?.resoniteUserId || app.userInfo?.accountNumber}</Typography>
             <ArrowDropDownIcon />
           </Button>
           <Menu

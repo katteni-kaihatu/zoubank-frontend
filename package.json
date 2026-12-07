@@ -1,6 +1,6 @@
 {
   "name": "zoubank-frontend",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3001",
@@ -17,10 +17,9 @@
     "@emotion/styled": "^11.11.5",
     "@mui/icons-material": "^5.15.15",
     "@mui/material": "^5.15.15",
-    "@mui/material-nextjs": "^5.15.11",
     "@types/http-proxy-middleware": "^1.0.0",
     "http-proxy-middleware": "^3.0.0",
-    "next": "14.1.4",
+    "next": "15.5.29",
     "react": "^18",
     "react-dom": "^18"
   },
@@ -28,10 +27,10 @@
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
-    "@typescript-eslint/eslint-plugin": "^7.8.0",
-    "@typescript-eslint/parser": "^7.8.0",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
     "eslint": "^8.57.0",
-    "eslint-config-next": "^14.2.3",
+    "eslint-config-next": "15.5.29",
     "eslint-config-prettier": "^9.1.0",
     "husky": "^8.0.3",
     "lint-staged": "^15.2.2",
@@ -39,12 +38,16 @@
     "typescript": "5.3.*"
   },
   "volta": {
-    "node": "20.12.2"
+    "node": "24.23.0"
   },
   "lint-staged": {
     "*.{ts,tsx,json}": [
       "prettier --write",
       "eslint --fix"
     ]
+  },
+  "overrides": {
+    "postcss": "^8.5.34",
+    "yaml@^1.0.0": "^1.10.3"
   }
 }

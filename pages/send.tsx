@@ -100,7 +100,7 @@ const SendCard = (props: {
           setTimeout(resolve, Math.max(0, 1000 - (Date.now() - startTime))),
         ))();
       setLoading(false);
-    } catch (e) {
+    } catch {
       setLoading(false);
       setLogs((logs) => [{ status: "error", amount }, ...logs]);
     }

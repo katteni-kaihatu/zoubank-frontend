@@ -14,7 +14,7 @@ export class ApiClient {
                 return null;
             }
             return await result.json();
-        } catch (e) {
+        } catch {
             return null;
         }
     }
@@ -32,7 +32,7 @@ export class ApiClient {
             const r = await result.json();
             console.log(r);
             return r;
-        } catch (e) {
+        } catch {
             return null;
         }
     }
@@ -44,7 +44,7 @@ export class ApiClient {
                 credentials: "include",
             });
             return result.status === 204;
-        } catch (e) {
+        } catch {
             return false;
         }
     }
@@ -61,7 +61,7 @@ export class ApiClient {
                 body: JSON.stringify(userInfo),
             });
             return result.status === 200;
-        } catch (e) {
+        } catch {
             return false;
         }
     }
@@ -82,7 +82,7 @@ export class ApiClient {
                 body: JSON.stringify(data),
             });
             return result.status === 200 || result.status === 201;
-        } catch (e) {
+        } catch {
             return false;
         }
     }
@@ -92,7 +92,7 @@ export class ApiClient {
         try {
             const result = await fetch(`/api/proxy/resonite/users/${userId}`);
             return await result.json();
-        } catch (e) {
+        } catch {
             return null;
         }
     }
@@ -101,7 +101,7 @@ export class ApiClient {
         try {
             const result = await fetch(`/api/user/${userId}`);
             return await result.json();
-        } catch (e) {
+        } catch {
             return null;
         }
     }

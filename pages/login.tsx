@@ -26,7 +26,6 @@ function LoginPage() {
   useEffect(() => {
     const url = new URL(location.href);
     const RLToken = url.searchParams.get("RLToken");
-    console.log(RLToken);
     if (RLToken) {
       // urlからRLTokenをけす
       url.searchParams.delete("RLToken");

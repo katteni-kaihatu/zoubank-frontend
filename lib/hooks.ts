@@ -101,7 +101,7 @@ export const useResoniteUser = (userId: string): Response<ResoniteUser> => {
           status: "success",
           data: {
             id: userId,
-            username: zoubankUser.resoniteUserId,
+            username: zoubankUser.displayName || zoubankUser.resoniteUserId || zoubankUser.accountNumber,
           },
         });
       })();

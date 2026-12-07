@@ -61,8 +61,8 @@ function TransactionElement(props: {
   const app = useApplication();
   const username = useUsername(
     props.transaction.senderUserId === props.senderUserId
-      ? props.transaction.recipient.resoniteUserId
-      : props.transaction.sender.resoniteUserId,
+      ? props.transaction.recipient.resoniteUserId || props.transaction.recipient.id
+      : props.transaction.sender.resoniteUserId || props.transaction.sender.id,
   );
 
   return (
