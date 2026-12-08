@@ -1,8 +1,8 @@
 import { useId, useMemo, useState } from "react";
-import { Alert, FormControlLabel, Switch } from "@mui/material";
+import { Alert, Button, FormControlLabel, Switch } from "@mui/material";
 import { useApplication } from "@/contexts/Application";
+import { useAccountActivity } from "@/lib/useAccountActivity";
 import {
-  accountActivity,
   activityDate,
   activityScale,
   type AccountActivityData,
@@ -36,29 +36,38 @@ function ActivityGraph({
 }) {
   const titleId = useId();
   const [selected, setSelected] = useState<number | null>(null);
-  const index = selected ?? data.days.length - 1;
-  const day = data.days[index];
+  const index = selected ?? data.buckets.length - 1;
+  const day = data.buckets[index];
+  const grouped = data.granularity !== "day";
+  const withYear = data.startDate.slice(0, 4) !== data.endDate.slice(0, 4);
+  const dateLabel = (point: (typeof data.buckets)[number]) =>
+    `${activityDate(point.date, withYear)}${point.endDate && point.endDate !== point.date ? ` – ${activityDate(point.endDate, withYear)}` : ""}`;
   const scale = useMemo(
-    () => activityScale(data.days, balance, zeroBaseline),
-    [data.days, balance, zeroBaseline],
+    () => activityScale(data.buckets, balance, zeroBaseline),
+    [data.buckets, balance, zeroBaseline],
   );
-  const flowScale = useMemo(() => activityScale(data.days, false), [data.days]);
-  const columnWidth = 1000 / data.days.length;
-  const points = data.days
+  const flowScale = useMemo(
+    () => activityScale(data.buckets, false),
+    [data.buckets],
+  );
+  const columnWidth = 1000 / data.buckets.length;
+  const points = data.buckets
     .map((day, i) => `${(i + 0.5) * columnWidth},${scale.y(day.balance) * 2.4}`)
     .join(" ");
   const labels = [
-    0,
-    Math.floor((data.days.length - 1) / 3),
-    Math.floor(((data.days.length - 1) * 2) / 3),
-    data.days.length - 1,
+    ...new Set([
+      0,
+      Math.floor((data.buckets.length - 1) / 3),
+      Math.floor(((data.buckets.length - 1) * 2) / 3),
+      data.buckets.length - 1,
+    ]),
   ];
   const received = bot ? "受取" : "入金";
   const sent = bot ? "払い出し・返金" : "出金";
   return (
     <figure className={styles.figure} aria-labelledby={titleId}>
       <figcaption id={titleId} className={styles.readout} aria-live="polite">
-        <time dateTime={day.date}>{activityDate(day.date)}</time>
+        <time dateTime={day.date}>{dateLabel(day)}</time>
         {balance ? (
           <span>
             残高 <strong>{formatAmount(day.balance)}</strong>
@@ -120,10 +129,10 @@ function ActivityGraph({
               Math.max(
                 0,
                 Math.min(
-                  data.days.length - 1,
+                  data.buckets.length - 1,
                   Math.floor(
                     ((event.clientX - rect.left) / rect.width) *
-                      data.days.length,
+                      data.buckets.length,
                   ),
                 ),
               ),
@@ -137,8 +146,8 @@ function ActivityGraph({
             role="img"
             aria-label={
               balance
-                ? "残高の折れ線は左軸、日ごとの入金・出金の棒は右軸です。数値は下の日ごとのデータでも確認できます。"
-                : "各日の入出金額。数値は下の日別データでも確認できます。"
+                ? "残高の折れ線は左軸、入金・出金の棒は右軸です。数値は下の表でも確認できます。"
+                : "期間ごとの入出金額。数値は下の表でも確認できます。"
             }
           >
             {[0, 60, 120, 180, 240].map((y) => (
@@ -151,7 +160,7 @@ function ActivityGraph({
                 className={styles.gridLine}
               />
             ))}
-            {data.days.map((point, i) => {
+            {data.buckets.map((point, i) => {
               const step = columnWidth;
               const width = step * 0.3;
               return (
@@ -189,22 +198,24 @@ function ActivityGraph({
         </div>
         <div className={styles.xAxis} aria-hidden="true">
           {labels.map((i) => (
-            <span key={i}>{activityDate(data.days[i].date)}</span>
+            <span key={i}>{activityDate(data.buckets[i].date, withYear)}</span>
           ))}
         </div>
       </div>
       <p className={styles.note}>
         {balance
-          ? "現在の残高と取引履歴から逆算した日末残高です。当日は現在の残高を表示しています。"
-          : "日ごとの合計です。当日は現在までの合計を表示しています。"}
+          ? `現在の残高と取引履歴から逆算した${grouped ? "各期間の末尾の" : "日末"}残高です。当日は現在の残高を表示しています。`
+          : "各期間の合計です。当日は現在までの合計を表示しています。"}
+        {grouped &&
+          ` ${data.granularity === "week" ? "7日" : data.step === 1 ? "1か月" : `${data.step}か月`}ごとにまとめています。`}
       </p>
       <details className={styles.dailyData}>
-        <summary>日ごとの数値を見る</summary>
+        <summary>
+          {grouped ? "期間ごとの数値を見る" : "日ごとの数値を見る"}
+        </summary>
         <div className={styles.tableScroll}>
           <table>
-            <caption className={styles.srOnly}>
-              日別の口座の動き（単位：🐘）
-            </caption>
+            <caption className={styles.srOnly}>口座の動き（単位：🐘）</caption>
             <thead>
               <tr>
                 <th scope="col">日付</th>
@@ -214,9 +225,9 @@ function ActivityGraph({
               </tr>
             </thead>
             <tbody>
-              {data.days.map((point) => (
+              {data.buckets.map((point) => (
                 <tr key={point.date}>
-                  <th scope="row">{activityDate(point.date)}</th>
+                  <th scope="row">{dateLabel(point)}</th>
                   {!bot && <td>{formatAmount(point.balance)}</td>}
                   <td>{formatAmount(point.incoming)}</td>
                   <td>{formatAmount(point.outgoing)}</td>
@@ -312,23 +323,10 @@ function PeriodSummary({
 
 export function AccountActivity() {
   const { userInfo } = useApplication();
-  const [period, setPeriod] = useState(30);
+  const [period, setPeriod] = useState("30");
   const [zeroBaseline, setZeroBaseline] = useState(true);
-  const data = useMemo(() => {
-    if (!userInfo) return null;
-    try {
-      return accountActivity(userInfo, period);
-    } catch {
-      return null;
-    }
-  }, [userInfo, period]);
+  const { data, error, retry } = useAccountActivity(period);
   if (!userInfo) return null;
-  if (!data)
-    return (
-      <Alert severity="warning" sx={{ mb: 3 }}>
-        口座の集計を表示できません。取引内容は通帳で確認してください。
-      </Alert>
-    );
   const bot = userInfo.role === "BOT";
   const balance = !bot;
   return (
@@ -339,61 +337,82 @@ export function AccountActivity() {
       <header className={styles.heading}>
         <div>
           <h2 id="account-activity-title">口座の動き</h2>
-          <p>
-            {data.days[0].date.replaceAll("-", "/")} —{" "}
-            {data.days[data.days.length - 1].date.replaceAll("-", "/")}
-            <span>日本時間</span>
-          </p>
+          {data && (
+            <p>
+              {data.startDate.replaceAll("-", "/")} —{" "}
+              {data.endDate.replaceAll("-", "/")}
+              <span>日本時間</span>
+            </p>
+          )}
         </div>
         <div className={styles.controls} role="group" aria-label="集計期間">
-          {[7, 30, 90].map((days) => (
+          {["7", "30", "90", "all"].map((days) => (
             <button
               key={days}
               type="button"
               aria-pressed={period === days}
               onClick={() => setPeriod(days)}
             >
-              {days}日
+              {days === "all" ? "全期間" : `${days}日`}
             </button>
           ))}
         </div>
       </header>
-      <div className={styles.body}>
-        <div className={styles.mainChart}>
-          <div className={styles.chartHeading}>
-            <h3>{bot ? "日ごとの取引" : "残高の推移"}</h3>
-            {!bot && (
-              <FormControlLabel
-                control={
-                  <Switch
-                    size="small"
-                    checked={zeroBaseline}
-                    onChange={(_event, checked) => setZeroBaseline(checked)}
-                    inputProps={{ "aria-label": "残高の縦軸を0から表示" }}
-                  />
-                }
-                label="0から表示"
-                sx={{
-                  m: 0,
-                  gap: 0.5,
-                  "& .MuiFormControlLabel-label": {
-                    fontSize: 12,
-                    color: "text.secondary",
-                  },
-                }}
-              />
-            )}
+      {error ? (
+        <Alert
+          severity="error"
+          action={<Button onClick={retry}>再試行</Button>}
+        >
+          {error}
+        </Alert>
+      ) : !data ? (
+        <p className={styles.loading} role="status">
+          口座の動きを読み込んでいます…
+        </p>
+      ) : (
+        <div className={styles.body}>
+          <div className={styles.mainChart}>
+            <div className={styles.chartHeading}>
+              <h3>
+                {bot
+                  ? data.granularity === "day"
+                    ? "日ごとの取引"
+                    : "期間ごとの取引"
+                  : "残高の推移"}
+              </h3>
+              {!bot && (
+                <FormControlLabel
+                  control={
+                    <Switch
+                      size="small"
+                      checked={zeroBaseline}
+                      onChange={(_event, checked) => setZeroBaseline(checked)}
+                      inputProps={{ "aria-label": "残高の縦軸を0から表示" }}
+                    />
+                  }
+                  label="0から表示"
+                  sx={{
+                    m: 0,
+                    gap: 0.5,
+                    "& .MuiFormControlLabel-label": {
+                      fontSize: 12,
+                      color: "text.secondary",
+                    },
+                  }}
+                />
+              )}
+            </div>
+            <ActivityGraph
+              key={`${userInfo.id}-${period}-${zeroBaseline}`}
+              data={data}
+              balance={balance}
+              bot={bot}
+              zeroBaseline={zeroBaseline}
+            />
           </div>
-          <ActivityGraph
-            key={`${userInfo.id}-${period}-${zeroBaseline}`}
-            data={data}
-            balance={balance}
-            bot={bot}
-            zeroBaseline={zeroBaseline}
-          />
+          <PeriodSummary data={data} bot={bot} />
         </div>
-        <PeriodSummary data={data} bot={bot} />
-      </div>
+      )}
     </section>
   );
 }

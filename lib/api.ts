@@ -1,5 +1,6 @@
 import type { Transaction, UserInfo } from "@/contexts/Application";
 import type { ResoniteUser } from "./hooks";
+import type { AccountActivityData } from "./activity";
 
 export type AccountInput = {
   accountName: string;
@@ -82,6 +83,10 @@ export type AdminAccountDetail = {
   transactions: Transaction[];
   nextCursor: number | null;
 };
+export type TransactionPage = Pick<
+  AdminAccountDetail,
+  "transactions" | "nextCursor"
+>;
 export type BankAdminAction = {
   id: string;
   actorId: string;
@@ -263,7 +268,35 @@ export class ApiClient {
     return this.approvePayment(id, accountId);
   }
   getAccount(id: string) {
-    return this.request<UserInfo>(`/accounts/${encodeURIComponent(id)}`);
+    return this.request<UserInfo>(
+      `/accounts/${encodeURIComponent(id)}?includeHistory=false`,
+    );
+  }
+  getAccountActivity(id: string, period: string, signal?: AbortSignal) {
+    return this.request<AccountActivityData>(
+      `/accounts/${encodeURIComponent(id)}/activity?${new URLSearchParams({ period })}`,
+      { signal },
+    );
+  }
+  getAccountTransactions(
+    id: string,
+    options: {
+      direction?: TransactionDirection;
+      cursor?: number;
+      limit?: number;
+    } = {},
+    signal?: AbortSignal,
+  ) {
+    const query = new URLSearchParams({
+      direction: options.direction ?? "all",
+      limit: String(options.limit ?? 20),
+    });
+    if (options.cursor !== undefined)
+      query.set("cursor", String(options.cursor));
+    return this.request<TransactionPage>(
+      `/accounts/${encodeURIComponent(id)}/transactions?${query}`,
+      { signal },
+    );
   }
   createAccount(input: AccountInput) {
     return this.request<UserInfo>("/accounts", {

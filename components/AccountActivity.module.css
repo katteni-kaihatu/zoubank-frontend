@@ -68,6 +68,13 @@
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
 }
+.loading {
+  margin: 0;
+  padding: 32px 24px;
+  min-height: 320px;
+  color: var(--secondary);
+  font-size: 14px;
+}
 .mainChart {
   min-width: 0;
   padding: 20px 24px;

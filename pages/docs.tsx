@@ -388,6 +388,11 @@ Authorization: Bearer zbk_<発行したキー>`}</code>
                 <a href="/docs/bank-accounts.openapi.yaml">口座・送金先 API</a>
               </li>
               <li>
+                <a href="/docs/account-activity.openapi.yaml">
+                  口座の集計・通帳 API
+                </a>
+              </li>
+              <li>
                 <a href="/docs/bank-login.openapi.yaml">ログイン API</a>
               </li>
               <li>

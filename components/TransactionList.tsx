@@ -16,6 +16,7 @@ export type TransactionListProps = {
   incomingTransfers: Transaction[];
   outgoingTransfers: Transaction[];
   full?: boolean;
+  loading?: boolean;
   account?: AdminAccount;
   pagination?: {
     direction: TransactionDirection;
@@ -30,6 +31,7 @@ export default function TransactionList({
   incomingTransfers,
   outgoingTransfers,
   full = false,
+  loading = false,
   account,
   pagination,
 }: TransactionListProps) {
@@ -108,7 +110,11 @@ export default function TransactionList({
           </Link>
         )}
       </div>
-      {visible.length ? (
+      {loading ? (
+        <div className={styles.empty} role="status">
+          取引を読み込んでいます…
+        </div>
+      ) : visible.length ? (
         <table className={styles.ledger}>
           <caption className={styles.srOnly}>
             {full
@@ -239,17 +245,20 @@ export default function TransactionList({
       ) : (
         <div className={styles.empty}>
           <strong>
-            {transactions.length
+            {transactions.length ||
+            (pagination && pagination.direction !== "all")
               ? "該当する取引はありません"
               : "まだ取引はありません"}
           </strong>
-          {!transactions.length && !account && (
-            <p>
-              <Link href="/receive" className={styles.textLink}>
-                受取情報を確認する
-              </Link>
-            </p>
-          )}
+          {!transactions.length &&
+            !account &&
+            (!pagination || pagination.direction === "all") && (
+              <p>
+                <Link href="/receive" className={styles.textLink}>
+                  受取情報を確認する
+                </Link>
+              </p>
+            )}
         </div>
       )}
       {full &&

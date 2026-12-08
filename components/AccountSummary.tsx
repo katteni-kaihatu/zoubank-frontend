@@ -1,16 +1,21 @@
 import { useApplication } from "@/contexts/Application";
-import { accountName, botActivity, formatAmount } from "@/lib/bank";
+import { accountName, formatAmount } from "@/lib/bank";
+import { useAccountActivity } from "@/lib/useAccountActivity";
 import { CopyButton } from "./CopyButton";
 import { Zou } from "./Zou";
 import styles from "./BankUI.module.css";
 import Link from "next/link";
-import { Button } from "@mui/material";
+import { Alert, Button } from "@mui/material";
 
 export function AccountSummary() {
   const { userInfo: user } = useApplication();
+  const {
+    data: activity,
+    error,
+    retry,
+  } = useAccountActivity("month", user?.role === "BOT");
   if (!user) return null;
   const bot = user.role === "BOT";
-  const activity = bot ? botActivity(user) : null;
   return (
     <section className={styles.summary} aria-label="口座概要">
       <div className={styles.balance}>
@@ -18,10 +23,29 @@ export function AccountSummary() {
           {bot ? "今月の払い出し" : "口座残高"}
         </p>
         <p className={styles.balanceNumber}>
-          <span>{formatAmount(activity?.paid ?? user.balance)}</span>
+          <span>
+            {bot
+              ? activity
+                ? formatAmount(activity.paid)
+                : "—"
+              : formatAmount(user.balance)}
+          </span>
           <Zou width="32px" height="32px" />
         </p>
-        {activity && (
+        {bot && error && (
+          <Alert
+            severity="error"
+            action={<Button onClick={retry}>再試行</Button>}
+          >
+            今月の集計を取得できませんでした。
+          </Alert>
+        )}
+        {bot && !activity && !error && (
+          <p role="status" className={styles.help}>
+            今月の集計を読み込んでいます…
+          </p>
+        )}
+        {bot && activity && (
           <>
             <p className={styles.help}>
               BOT口座・発行権限あり / 今月 {activity.paidCount}件の払い出し
@@ -29,7 +53,7 @@ export function AccountSummary() {
             <dl className={styles.botActivity}>
               <div>
                 <dt>今月の受取</dt>
-                <dd>{formatAmount(activity.received)}🐘</dd>
+                <dd>{formatAmount(activity.incoming)}🐘</dd>
               </div>
               <div>
                 <dt>今月の返金</dt>
