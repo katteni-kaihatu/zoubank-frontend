@@ -377,7 +377,7 @@ Authorization: Bearer zbk_<発行したキー>`}</code>
             <ul>
               <li>
                 <a href="/docs/game-payments.openapi.yaml">
-                  支払い連携 API 1.4.0
+                  支払い連携 API 1.5.0
                 </a>
               </li>
               <li>
