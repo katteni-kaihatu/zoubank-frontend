@@ -24,14 +24,23 @@ export type UserInfo = {
   incomingTransfers?: Transaction[];
   outgoingTransfers?: Transaction[];
 };
+export type TransactionParty = Pick<
+  UserInfo,
+  | "id"
+  | "accountName"
+  | "displayName"
+  | "branchName"
+  | "accountNumber"
+  | "resoniteUserId"
+>;
 export type Transaction = {
   id: number;
   amount: string;
   createdAt: string;
-  senderUserId: string;
-  recipientUserId: string;
-  sender: UserInfo | null;
-  recipient: UserInfo | null;
+  senderUserId: string | null;
+  recipientUserId: string | null;
+  sender: TransactionParty | null;
+  recipient: TransactionParty | null;
   kind?: "TRANSFER" | "REFUND" | "BURN";
   issuedAmount?: string;
   burnedAmount?: string;

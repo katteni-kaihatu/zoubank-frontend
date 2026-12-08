@@ -6,6 +6,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import {
   Alert,
   Button,
@@ -38,12 +39,16 @@ export const adminActionName = (kind: string) =>
   })[kind] ?? kind;
 
 export default function BankAdminPage() {
+  const router = useRouter();
   const api = useApi();
   const app = useApplication();
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [tab, setTab] = useState<"requests" | "accounts" | "history">(
     "requests",
   );
+  useEffect(() => {
+    if (router.query.tab === "accounts") setTab("accounts");
+  }, [router.query.tab]);
   const [requests, setRequests] = useState<BotRoleRequest[]>([]);
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
   const [actions, setActions] = useState<BankAdminAction[]>([]);
@@ -292,7 +297,13 @@ export default function BankAdminPage() {
                     {accounts.map((account) => (
                       <tr key={account.id}>
                         <td>
-                          <strong>{accountName(account)}</strong>
+                          <Link
+                            href={`/_admin/accounts/${encodeURIComponent(account.id)}`}
+                            className={styles.textLink}
+                            aria-label={`${accountName(account)}の口座詳細`}
+                          >
+                            <strong>{accountName(account)}</strong>
+                          </Link>
                           <p>
                             {account.branchName} / {account.accountNumber}
                           </p>

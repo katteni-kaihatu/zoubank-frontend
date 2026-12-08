@@ -20,3 +20,6 @@
 .request h3 { margin: 0; font-size: 16px; }
 .request p { margin: 8px 0; }
 @media(max-width: 600px) { .body, .request { padding: 18px; } .keyRow { flex-wrap: wrap; } .search { align-items: stretch; flex-direction: column; } }
+.accountFacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 32px; padding: 24px; margin: 0; }
+.accountFacts dt { color: var(--secondary); font-size: 13px; }
+.accountFacts dd { margin: 4px 0 0; overflow-wrap: anywhere; }

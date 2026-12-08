@@ -1,4 +1,4 @@
-import type { UserInfo } from "@/contexts/Application";
+import type { Transaction, UserInfo } from "@/contexts/Application";
 import type { ResoniteUser } from "./hooks";
 
 export type AccountInput = {
@@ -67,6 +67,12 @@ export type BotRoleRequest = {
   reviewNote: string | null;
   account?: AdminAccount;
   requester?: AdminAccount | null;
+};
+export type TransactionDirection = "all" | "incoming" | "outgoing";
+export type AdminAccountDetail = {
+  account: AdminAccount;
+  transactions: Transaction[];
+  nextCursor: number | null;
 };
 export type BankAdminAction = {
   id: string;
@@ -170,6 +176,21 @@ export class ApiClient {
   getAdminAccounts(q = "") {
     return this.request<AdminAccount[]>(
       `/admin/accounts?${new URLSearchParams({ q })}`,
+    );
+  }
+  getAdminAccount(
+    id: string,
+    options: { direction?: TransactionDirection; cursor?: number } = {},
+    signal?: AbortSignal,
+  ) {
+    const query = new URLSearchParams({
+      direction: options.direction ?? "all",
+    });
+    if (options.cursor !== undefined)
+      query.set("cursor", String(options.cursor));
+    return this.request<AdminAccountDetail>(
+      `/admin/accounts/${encodeURIComponent(id)}?${query}`,
+      { signal },
     );
   }
   getAdminBotRequests() {

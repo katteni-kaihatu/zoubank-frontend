@@ -353,6 +353,25 @@
   overflow-wrap: anywhere;
   max-width: 320px;
 }
+.transactionDetails {
+  margin-top: 6px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.transactionDetails summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.transactionDetails p {
+  margin: 4px 0;
+}
+.transactionDetails pre {
+  max-width: 32em;
+  max-height: 16em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .ledger .transactionAmount {
   text-align: right;
   white-space: nowrap;
