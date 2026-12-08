@@ -103,7 +103,7 @@ export default function StatisticsPage() {
               <dt>通常口座数</dt>
               <dd>
                 {display(data.totals.accountCount)}
-                <small>口座</small>
+                {data.totals.accountCount !== null && <small>口座</small>}
               </dd>
               <p>BOT・管理口座を除く</p>
             </div>
@@ -197,6 +197,12 @@ export default function StatisticsPage() {
             <p>
               通常口座数は現在の口座タイプに基づきます。1人が複数口座を持つ場合は、それぞれ1口座として数えます。
             </p>
+            {data.accountHistoryStartDate && (
+              <p>
+                口座数の推移は{activityDate(data.accountHistoryStartDate, true)}
+                以降を表示しています。それ以前の口座作成日は記録されていません。
+              </p>
+            )}
           </section>
           <details className={styles.tableDetails}>
             <summary>日別の数値を見る</summary>

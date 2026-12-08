@@ -389,7 +389,11 @@ Authorization: Bearer zbk_<発行したキー>`}</code>
               <code>asOf</code> は集計に含まれない最初の時刻です。
               発行・焼却・流通量の推移は <code>ledgerStartDate</code>{" "}
               以降のみ利用でき、記録がない値は <code>null</code> になります。
-              通常口座数は現在の口座タイプに基づき、BOT・管理口座を除きます。結果は5分間キャッシュされます。
+              通常口座数は現在の口座タイプに基づき、BOT・管理口座を除きます。
+              口座数の履歴は <code>accountHistoryStartDate</code> より前が{" "}
+              <code>null</code> です。
+              移行日は既存口座の作成日が一括設定されているため、その日の新規口座数も{" "}
+              <code>null</code> です。結果は5分間キャッシュされます。
             </p>
           </section>
           <section id="specs">

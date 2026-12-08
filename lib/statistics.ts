@@ -2,8 +2,8 @@ export type StatisticsPeriod = "30" | "90" | "365" | "all";
 export type StatisticsDay = {
   date: string;
   circulatingAmount: string | null;
-  accountCount: number;
-  openedAccountCount: number;
+  accountCount: number | null;
+  openedAccountCount: number | null;
   transactionCount: number;
   transactionAmount: string;
   issuedAmount: string | null;
@@ -14,6 +14,7 @@ export type PublicStatistics = {
   startDate: string;
   endDate: string;
   ledgerStartDate: string | null;
+  accountHistoryStartDate: string | null;
   totals: Omit<StatisticsDay, "date" | "openedAccountCount">;
   days: StatisticsDay[];
 };
