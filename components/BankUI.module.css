@@ -204,6 +204,24 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+.botActivity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin: 16px 0;
+  font-variant-numeric: tabular-nums;
+}
+.botActivity dt {
+  color: var(--secondary);
+  font-size: 12px;
+}
+.botActivity dd {
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+.botActivity + p {
+  margin-bottom: 20px;
+}
 .details {
   padding: 24px 32px;
   min-width: 0;

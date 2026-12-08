@@ -69,7 +69,11 @@ export function BankLayout({
                   aria-current={router.pathname === href ? "page" : undefined}
                 >
                   <Icon sx={{ fontSize: 19 }} />
-                  <span>{label}</span>
+                  <span>
+                    {app.userInfo?.role === "BOT" && href === "/send"
+                      ? "払い出し"
+                      : label}
+                  </span>
                 </Link>
               ))}
             </div>

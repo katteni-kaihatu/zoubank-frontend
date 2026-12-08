@@ -43,6 +43,7 @@ export default function SendPage() {
   const pending = useRef(false);
   const stepTitle = useRef<HTMLHeadingElement>(null);
   const activeId = app.userInfo?.id;
+  const isBot = app.userInfo?.role === "BOT";
   const activeIdRef = useRef(activeId);
   const {
     amount: queryAmount,
@@ -81,7 +82,11 @@ export default function SendPage() {
       ? resolution.recipient
       : null;
   const sameAccount = !!recipient && recipient.id === activeId;
-  const amountError = transferAmountError(amount, app.userInfo?.balance ?? "0");
+  const amountError = transferAmountError(
+    amount,
+    app.userInfo?.balance ?? "0",
+    isBot,
+  );
   const confirm = (event: FormEvent) => {
     event.preventDefault();
     setAttempted(true);
@@ -110,6 +115,7 @@ export default function SendPage() {
     const currentError = transferAmountError(
       transfer.amount,
       app.userInfo?.balance ?? "0",
+      isBot,
     );
     if (currentError) {
       setError(currentError);
@@ -145,7 +151,7 @@ export default function SendPage() {
 
   return (
     <BankLayout
-      title="送金"
+      title={isBot ? "払い出し" : "送金"}
       description="送金先を貼り付けると、口座情報を確認できます。"
     >
       <div className={styles.narrow}>
@@ -160,8 +166,12 @@ export default function SendPage() {
           {step === "input" && (
             <form onSubmit={confirm} noValidate>
               <div className={styles.panelHeading}>
-                <h2>送金内容</h2>
-                <p>口座残高 {formatAmount(app.userInfo?.balance ?? "0")} 🐘</p>
+                <h2>{isBot ? "払い出し内容" : "送金内容"}</h2>
+                <p>
+                  {isBot
+                    ? "BOT口座から新しく🐘を発行します"
+                    : `口座残高 ${formatAmount(app.userInfo?.balance ?? "0")} 🐘`}
+                </p>
               </div>
               <div className={styles.formBody}>
                 <RecipientField
@@ -177,7 +187,7 @@ export default function SendPage() {
                   </Alert>
                 )}
                 <TextField
-                  label="送金額"
+                  label={isBot ? "払い出し額" : "送金額"}
                   value={amount}
                   onChange={(event) => setAmount(event.target.value)}
                   fullWidth
@@ -221,12 +231,14 @@ export default function SendPage() {
             <>
               <div className={styles.panelHeading}>
                 <h2 ref={stepTitle} tabIndex={-1}>
-                  送金内容の確認
+                  {isBot ? "払い出し内容の確認" : "送金内容の確認"}
                 </h2>
               </div>
               <div className={styles.formBody}>
                 <div>
-                  <p className={styles.formLabel}>送金額</p>
+                  <p className={styles.formLabel}>
+                    {isBot ? "払い出し額" : "送金額"}
+                  </p>
                   <p className={styles.confirmAmount}>
                     {formatAmount(transfer.amount)} <small>🐘</small>
                   </p>
@@ -246,7 +258,9 @@ export default function SendPage() {
                   <dd>{transfer.memo || "なし"}</dd>
                 </dl>
                 <p className={styles.help}>
-                  送金先と金額をご確認ください。「送金する」を押すと実行されます。
+                  {isBot
+                    ? "送金先と金額をご確認ください。「払い出す」を押すと新しく🐘を発行します。"
+                    : "送金先と金額をご確認ください。「送金する」を押すと実行されます。"}
                 </p>
                 {error && (
                   <Alert severity="error">
@@ -276,7 +290,13 @@ export default function SendPage() {
                       )
                     }
                   >
-                    {busy ? "送金中…" : "送金する"}
+                    {busy
+                      ? isBot
+                        ? "払い出し中…"
+                        : "送金中…"
+                      : isBot
+                        ? "払い出す"
+                        : "送金する"}
                   </Button>
                 </div>
               </div>
@@ -288,7 +308,7 @@ export default function SendPage() {
                 <Check sx={{ fontSize: 32 }} />
               </span>
               <h2 ref={stepTitle} tabIndex={-1}>
-                送金が完了しました
+                {isBot ? "払い出しが完了しました" : "送金が完了しました"}
               </h2>
               <p>{transfer.recipient.accountName} さんへ送金しました。</p>
               <div className={styles.confirmAmount}>

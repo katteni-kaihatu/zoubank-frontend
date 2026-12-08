@@ -30,8 +30,11 @@ export type Transaction = {
   createdAt: string;
   senderUserId: string;
   recipientUserId: string;
-  sender: UserInfo;
-  recipient: UserInfo;
+  sender: UserInfo | null;
+  recipient: UserInfo | null;
+  kind?: "TRANSFER" | "REFUND" | "BURN";
+  issuedAmount?: string;
+  burnedAmount?: string;
   externalData?: unknown;
 };
 type ApplicationContextType = {

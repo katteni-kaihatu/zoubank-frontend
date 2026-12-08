@@ -1,5 +1,5 @@
 import { useApplication } from "@/contexts/Application";
-import { accountName, formatAmount } from "@/lib/bank";
+import { accountName, botActivity, formatAmount } from "@/lib/bank";
 import { CopyButton } from "./CopyButton";
 import { Zou } from "./Zou";
 import styles from "./BankUI.module.css";
@@ -9,20 +9,52 @@ import { Button } from "@mui/material";
 export function AccountSummary() {
   const { userInfo: user } = useApplication();
   if (!user) return null;
+  const bot = user.role === "BOT";
+  const activity = bot ? botActivity(user) : null;
   return (
     <section className={styles.summary} aria-label="口座概要">
       <div className={styles.balance}>
-        <p className={styles.balanceLabel}>口座残高</p>
+        <p className={styles.balanceLabel}>
+          {bot ? "今月の払い出し" : "口座残高"}
+        </p>
         <p className={styles.balanceNumber}>
-          <span>{formatAmount(user.balance)}</span>
+          <span>{formatAmount(activity?.paid ?? user.balance)}</span>
           <Zou width="32px" height="32px" />
         </p>
+        {activity && (
+          <>
+            <p className={styles.help}>
+              BOT口座・発行権限あり / 今月 {activity.paidCount}件の払い出し
+            </p>
+            <dl className={styles.botActivity}>
+              <div>
+                <dt>今月の受取</dt>
+                <dd>{formatAmount(activity.received)}🐘</dd>
+              </div>
+              <div>
+                <dt>今月の返金</dt>
+                <dd>{formatAmount(activity.refunded)}🐘</dd>
+              </div>
+              <div>
+                <dt>今月の焼却</dt>
+                <dd>{formatAmount(activity.burned)}🐘</dd>
+              </div>
+            </dl>
+            <p className={styles.help}>
+              受け取った🐘は焼却されます。払い出しと返金は新しく発行します。
+            </p>
+          </>
+        )}
         <div className={styles.balanceActions}>
           <Button component={Link} href="/send" variant="contained">
-            送金する
+            {bot ? "払い出す" : "送金する"}
           </Button>
-          <Button component={Link} href="/receive" variant="outlined">
-            受け取る
+          <Button
+            component={Link}
+            href={bot ? "/settings#api-keys" : "/receive"}
+            variant="outlined"
+          >
+            {bot ? "APIキー" : "受け取る"}
           </Button>
         </div>
       </div>
@@ -42,6 +74,11 @@ export function AccountSummary() {
             />
           </dd>
         </dl>
+        {bot && (
+          <Link className={styles.textLink} href="/receive">
+            受取情報を確認する
+          </Link>
+        )}
       </div>
     </section>
   );

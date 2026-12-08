@@ -175,6 +175,9 @@ export default function AccountAccess({
               <p>
                 残高を減らさず🐘を発行するBOT権限は、管理者による承認が必要です。
               </p>
+              <p>
+                BOTへの変更時に残高は焼却されます。残しておきたい🐘は、申請前に別の通常口座へ移してください。
+              </p>
               <Button
                 variant="outlined"
                 disabled={!loaded || pending || busy}
@@ -186,7 +189,7 @@ export default function AccountAccess({
           ) : (
             <p>
               {role === "BOT"
-                ? "管理者が許可した発行用口座です。APIによる送金時に残高は減りません。"
+                ? "管理者が許可した発行用口座です。残高は持たず、受取は焼却され、払い出しと返金では🐘を新しく発行します。"
                 : "管理用の口座です。"}
             </p>
           )}

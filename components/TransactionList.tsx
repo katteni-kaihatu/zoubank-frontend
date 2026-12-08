@@ -18,6 +18,7 @@ export default function TransactionList({
   full = false,
 }: TransactionListProps) {
   const { userInfo } = useApplication();
+  const bot = userInfo?.role === "BOT";
   const [filter, setFilter] = useState("all");
   const [viewSize, setViewSize] = useState(20);
   const transactions = useMemo(
@@ -36,19 +37,19 @@ export default function TransactionList({
   return (
     <section
       className={styles.panel}
-      aria-label={full ? "入出金明細" : "最近の取引"}
+      aria-label={full ? (bot ? "取引履歴" : "入出金明細") : "最近の取引"}
     >
       <div className={styles.panelHeading}>
         <div>
-          <h2>{full ? "入出金明細" : "最近の取引"}</h2>
+          <h2>{full ? (bot ? "取引履歴" : "入出金明細") : "最近の取引"}</h2>
           {full && <p>{filtered.length}件の取引</p>}
         </div>
         {full ? (
           <div className={styles.filters} role="group" aria-label="取引の種類">
             {[
               ["all", "すべて"],
-              ["incoming", "入金"],
-              ["outgoing", "出金"],
+              ["incoming", bot ? "受取" : "入金"],
+              ["outgoing", bot ? "払い出し・返金・焼却" : "出金"],
             ].map(([value, label]) => (
               <button
                 key={value}
@@ -73,7 +74,7 @@ export default function TransactionList({
       {visible.length ? (
         <table className={styles.ledger}>
           <caption className={styles.srOnly}>
-            {full ? "入出金明細" : "最近5件の取引"}
+            {full ? (bot ? "取引履歴" : "入出金明細") : "最近5件の取引"}
           </caption>
           <thead>
             <tr>
@@ -81,7 +82,7 @@ export default function TransactionList({
               <th scope="col">お取引先</th>
               <th scope="col">摘要</th>
               <th scope="col" style={{ textAlign: "right" }}>
-                入出金額
+                {bot ? "金額" : "入出金額"}
               </th>
             </tr>
           </thead>
@@ -89,6 +90,16 @@ export default function TransactionList({
             {visible.map((item) => {
               const outgoing = item.senderUserId === userInfo?.id;
               const peer = outgoing ? item.recipient : item.sender;
+              const label =
+                item.kind === "BURN"
+                  ? "焼却"
+                  : item.kind === "REFUND"
+                    ? "返金"
+                    : outgoing
+                      ? bot
+                        ? "払い出し"
+                        : "送金"
+                      : "受取";
               const date = new Date(item.createdAt);
               const memo =
                 item.externalData &&
@@ -120,8 +131,19 @@ export default function TransactionList({
                   <td>
                     <div className={styles.counterparty}>
                       <div className={styles.counterpartyText}>
-                        <strong>{accountName(peer)}</strong>
-                        <small>{outgoing ? "送金" : "受取"}</small>
+                        <strong>
+                          {peer
+                            ? accountName(peer)
+                            : item.kind === "BURN"
+                              ? "焼却"
+                              : "不明な口座"}
+                        </strong>
+                        <small>
+                          {label}
+                          {bot && !outgoing && Number(item.burnedAmount) > 0
+                            ? "・焼却済み"
+                            : ""}
+                        </small>
                       </div>
                     </div>
                   </td>
@@ -129,7 +151,7 @@ export default function TransactionList({
                     {memo || <span aria-label="摘要なし">—</span>}
                   </td>
                   <td className={styles.transactionAmount}>
-                    {outgoing ? "−" : "+"}
+                    {bot ? "" : outgoing ? "−" : "+"}
                     {formatAmount(item.amount)}
                     <small>🐘</small>
                   </td>

@@ -34,6 +34,7 @@ export const adminActionName = (kind: string) =>
     APPROVE_BOT: "BOTを承認",
     REJECT_BOT: "BOT申請を却下",
     DEMOTE_BOT: "通常口座へ変更",
+    BURN_BALANCE: "BOT残高を焼却",
   })[kind] ?? kind;
 
 export default function BankAdminPage() {
@@ -299,7 +300,11 @@ export default function BankAdminPage() {
                           <CopyButton value={account.id} label="口座ID" />
                         </td>
                         <td>{account.role}</td>
-                        <td>{formatAmount(account.balance)}🐘</td>
+                        <td>
+                          {account.role === "BOT"
+                            ? "残高なし（発行用）"
+                            : `${formatAmount(account.balance)}🐘`}
+                        </td>
                         <td>
                           {account.role === "USER" && (
                             <Button
@@ -402,6 +407,8 @@ export default function BankAdminPage() {
             {action?.mode === "approve" && (
               <Alert severity="warning">
                 この口座と、そのAPIキーから無制限に🐘を発行できるようになります。
+                現在の残高 {formatAmount(target?.balance ?? "0")}🐘
+                は焼却され、履歴に記録されます。
               </Alert>
             )}
             {action?.mode === "demote" && (

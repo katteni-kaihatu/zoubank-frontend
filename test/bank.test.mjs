@@ -4,7 +4,29 @@ import {
   formatAmount,
   sortedTransactions,
   transferAmountError,
+  sumAmounts,
+  botActivity,
 } from "../lib/bank.ts";
+
+test("BOT issuance skips only the balance limit, retaining amount validation", () => {
+  assert.equal(transferAmountError("1000", "0", true), null);
+  assert.ok(transferAmountError("1000", "0", false));
+  for (const amount of ["0", "-1", "NaN", "1e3", "1".repeat(36)]) {
+    assert.ok(transferAmountError(amount, "0", true));
+  }
+});
+
+test("BOT activity uses the Tokyo month and separates receipts, refunds and burns exactly", () => {
+  assert.equal(sumAmounts(["999999999999999999.99", "0.01"]), "1000000000000000000");
+  const entry = (id, amount, senderUserId, recipientUserId, kind="TRANSFER", burnedAmount="0", createdAt="2026-11-30T15:00:00Z") => ({id,amount,senderUserId,recipientUserId,kind,burnedAmount,createdAt});
+  const received = entry(1,"100","user","bot","TRANSFER","100");
+  const user = {id:"bot",incomingTransfers:[received],outgoingTransfers:[
+    entry(2,"25.1","bot","user"), entry(3,"100","bot","user","REFUND"),
+    entry(4,"5700","bot",null,"BURN","5700"),
+    entry(5,"800","bot","user","TRANSFER","0","2026-11-30T14:59:59Z"),
+  ]};
+  assert.deepEqual(botActivity(user,new Date("2026-12-02T00:00:00Z")), {paid:"25.1",paidCount:1,received:"100",refunded:"100",burned:"5800"});
+});
 
 test("balances keep all significant decimal digits and group large amounts", () => {
   assert.equal(formatAmount("18051.5000"), "18,051.5");
