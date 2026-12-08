@@ -111,6 +111,17 @@ export default function DocsPage() {
 }`}</code>
             </pre>
             <p>
+              成功時はHTTP 201で、取引IDを返します。<code>transactionId</code>
+              は送金元・送金先の入出金履歴にある <code>id</code>
+              と同じ整数です。外部サービスで送金の記録を管理するときに保存してください。
+            </p>
+            <pre>
+              <code>{`{
+  "message": "Transaction completed",
+  "transactionId": 12345
+}`}</code>
+            </pre>
+            <p>
               サービスの料金を受け取る場合は、次の支払い連携を使うと、本人の承認と重複防止を銀行側で管理できます。
             </p>
           </section>
