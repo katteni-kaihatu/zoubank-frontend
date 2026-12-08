@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Divider, Menu, MenuItem } from "@mui/material";
 import KeyboardArrowDown from "@mui/icons-material/KeyboardArrowDown";
@@ -9,9 +9,26 @@ import { Zou } from "./Zou";
 import { accountName } from "@/lib/bank";
 import { authOrigin } from "@/lib/config";
 import styles from "./BankUI.module.css";
+import { useApi } from "@/contexts/Api";
 
 export default function BankHeader({ children }: { children?: ReactNode }) {
   const app = useApplication();
+  const api = useApi();
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setAdmin(false);
+    if (app.loggedIn)
+      api
+        .getAdminStatus()
+        .then((value) => {
+          if (active) setAdmin(value.isAdmin);
+        })
+        .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [api, app.loggedIn, app.ownerInfo?.id]);
   const { language, setLanguage } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const name =
@@ -56,6 +73,22 @@ export default function BankHeader({ children }: { children?: ReactNode }) {
               >
                 口座管理
               </MenuItem>
+              <MenuItem
+                component={Link}
+                href="/settings#api-keys"
+                onClick={() => setAnchor(null)}
+              >
+                APIキー
+              </MenuItem>
+              {admin && (
+                <MenuItem
+                  component={Link}
+                  href="/_admin"
+                  onClick={() => setAnchor(null)}
+                >
+                  銀行管理
+                </MenuItem>
+              )}
               <MenuItem
                 component="a"
                 href={new URL("/", authOrigin).href}

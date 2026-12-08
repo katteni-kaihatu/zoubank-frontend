@@ -31,12 +31,14 @@ export function BankLayout({
   children,
   publicPage = false,
   action,
+  showAccountSelector = true,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
   publicPage?: boolean;
   action?: ReactNode;
+  showAccountSelector?: boolean;
 }) {
   const app = useApplication();
   const router = useRouter();
@@ -83,7 +85,7 @@ export function BankLayout({
             </div>
             {action}
           </div>
-          {!publicPage && app.userInfo && (
+          {!publicPage && showAccountSelector && app.userInfo && (
             <div className={styles.accountBar}>
               <FormControl size="small" className={styles.accountSelect}>
                 <InputLabel id="selected-account-label">

@@ -6,7 +6,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const backend = resolve(process.argv[2] ?? resolve(root, '../zoubank-backend'));
 const output = resolve(root, 'public/docs');
 await mkdir(output, { recursive: true });
-for (const name of ['game-payments.openapi.yaml', 'bank-accounts.openapi.yaml', 'bank-login.openapi.yaml']) {
+for (const name of ['game-payments.openapi.yaml', 'bank-accounts.openapi.yaml', 'bank-login.openapi.yaml', 'account-access.openapi.yaml']) {
   await copyFile(resolve(backend, 'postman/specs', name), resolve(output, name));
 }
-console.log('Copied the three canonical bank API specifications to public/docs.');
+console.log('Copied the four canonical bank API specifications to public/docs.');

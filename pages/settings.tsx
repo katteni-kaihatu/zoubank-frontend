@@ -9,6 +9,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { accountNameHelp, validAccountName } from "@/lib/accountFields";
 import { accountName } from "@/lib/bank";
 import styles from "@/components/BankUI.module.css";
+import AccountAccess from "@/components/AccountAccess";
 
 export default function SettingsPage() {
   const { userInfo, reloadUserInfo } = useApplication();
@@ -133,6 +134,7 @@ export default function SettingsPage() {
           </div>
         </form>
       </section>
+      {id && userInfo && <AccountAccess accountId={id} role={userInfo.role} />}
     </BankLayout>
   );
 }

@@ -53,6 +53,7 @@ export default function DocsPage() {
           <a href="#overview">はじめに</a>
           <a href="#auth">認証</a>
           <a href="#accounts">口座と送金</a>
+          <a href="#keys">APIキーとBOT権限</a>
           <a href="#payments">支払い連携</a>
           <a href="#lifecycle">承認から精算まで</a>
           <a href="#retries">再送とエラー</a>
@@ -123,6 +124,61 @@ export default function DocsPage() {
             </pre>
             <p>
               サービスの料金を受け取る場合は、次の支払い連携を使うと、本人の承認と重複防止を銀行側で管理できます。
+            </p>
+          </section>
+          <section id="keys">
+            <h2>APIキーとBOT権限</h2>
+            <p>
+              口座管理の「APIキー」から発行・失効できます。キーで使えるのは選択した1口座だけです。キー全体は発行時だけ表示され、銀行はハッシュだけを保存します。
+            </p>
+            <p>
+              <code>account:read</code> は残高・取引履歴の参照、
+              <code>transfer:write</code>{" "}
+              は送金の権限です。有効期限を設定でき、失効したキーは再利用できません。
+            </p>
+            <pre>
+              <code>{`GET /accounts
+Authorization: Bearer zbk_<発行したキー>`}</code>
+            </pre>
+            <p>
+              APIキーによる参照は <code>GET /accounts</code> と{" "}
+              <code>GET /accounts/{"{id}"}</code> に対応しています。送金は{" "}
+              <code>POST /transaction</code>{" "}
+              を使います。キーの管理や口座名義の変更には、本人のブラウザログインが必要です。
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th>口座タイプ</th>
+                  <th>動作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>USER</td>
+                  <td>
+                    残高から支払います。入金してBotを動かす用途にも使えます。
+                  </td>
+                </tr>
+                <tr>
+                  <td>BOT</td>
+                  <td>
+                    残高を減らさず🐘を発行します。管理者の承認が必要です。
+                  </td>
+                </tr>
+                <tr>
+                  <td>ADMIN</td>
+                  <td>従来の管理用口座です。利用者は作成・昇格できません。</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              BOT権限は口座管理から申請できます。管理者は <code>/_admin</code>{" "}
+              で承認・却下、BOT権限の取り消し、通常口座への指定額の入金を行います。口座タイプが自動で変わることはありません。
+            </p>
+            <p>
+              管理者による入金は <code>requestId</code>{" "}
+              で重複を防ぎ、取引IDと管理履歴を残します。同じ入金を再送する場合は、ID・金額・理由を変えないでください。
             </p>
           </section>
           <section id="payments">
@@ -328,6 +384,11 @@ export default function DocsPage() {
               </li>
               <li>
                 <a href="/docs/bank-login.openapi.yaml">ログイン API</a>
+              </li>
+              <li>
+                <a href="/docs/account-access.openapi.yaml">
+                  口座キー・管理 API
+                </a>
               </li>
             </ul>
           </section>

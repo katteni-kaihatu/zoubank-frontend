@@ -31,6 +31,52 @@ export type Payment = {
 };
 /** @deprecated Use Payment. */
 export type GamePayment = Payment;
+export type ApiKeyScope = "account:read" | "transfer:write";
+export type AccountApiKey = {
+  id: string;
+  accountId: string;
+  name: string;
+  prefix: string;
+  scopes: ApiKeyScope[];
+  createdAt: string;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  lastUsedAt: string | null;
+};
+export type AdminAccount = Pick<
+  UserInfo,
+  | "id"
+  | "accountName"
+  | "displayName"
+  | "branchName"
+  | "accountNumber"
+  | "balance"
+  | "role"
+  | "ownerId"
+  | "resoniteUserId"
+>;
+export type BotRoleRequest = {
+  id: string;
+  accountId: string;
+  requestedById: string;
+  reason: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  createdAt: string;
+  reviewedAt: string | null;
+  reviewedById: string | null;
+  reviewNote: string | null;
+  account?: AdminAccount;
+  requester?: AdminAccount | null;
+};
+export type BankAdminAction = {
+  id: string;
+  actorId: string;
+  accountId: string;
+  kind: string;
+  transactionId: number | null;
+  details: { note?: string; amount?: string };
+  createdAt: string;
+};
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -86,6 +132,76 @@ export class ApiClient {
   }
   getAccounts() {
     return this.request<UserInfo[]>("/accounts");
+  }
+  getAccountKeys(accountId: string) {
+    return this.request<AccountApiKey[]>(
+      `/accounts/${encodeURIComponent(accountId)}/api-keys`,
+    );
+  }
+  createAccountKey(
+    accountId: string,
+    input: { name: string; scopes: ApiKeyScope[]; expiresAt: string | null },
+  ) {
+    return this.request<AccountApiKey & { secret: string }>(
+      `/accounts/${encodeURIComponent(accountId)}/api-keys`,
+      { method: "POST", body: JSON.stringify(input) },
+    );
+  }
+  revokeAccountKey(accountId: string, keyId: string) {
+    return this.request<AccountApiKey>(
+      `/accounts/${encodeURIComponent(accountId)}/api-keys/${encodeURIComponent(keyId)}`,
+      { method: "DELETE" },
+    );
+  }
+  getBotRequests(accountId: string) {
+    return this.request<BotRoleRequest[]>(
+      `/accounts/${encodeURIComponent(accountId)}/bot-requests`,
+    );
+  }
+  requestBotRole(accountId: string, reason: string) {
+    return this.request<BotRoleRequest>(
+      `/accounts/${encodeURIComponent(accountId)}/bot-requests`,
+      { method: "POST", body: JSON.stringify({ reason }) },
+    );
+  }
+  getAdminStatus() {
+    return this.request<{ isAdmin: boolean }>("/admin/me");
+  }
+  getAdminAccounts(q = "") {
+    return this.request<AdminAccount[]>(
+      `/admin/accounts?${new URLSearchParams({ q })}`,
+    );
+  }
+  getAdminBotRequests() {
+    return this.request<BotRoleRequest[]>("/admin/bot-requests");
+  }
+  getAdminActions() {
+    return this.request<BankAdminAction[]>("/admin/actions");
+  }
+  reviewBotRequest(id: string, decision: "approve" | "reject", note: string) {
+    return this.request<BotRoleRequest>(
+      `/admin/bot-requests/${encodeURIComponent(id)}/${decision}`,
+      { method: "POST", body: JSON.stringify({ note }) },
+    );
+  }
+  demoteBot(id: string) {
+    return this.request<AdminAccount>(
+      `/admin/accounts/${encodeURIComponent(id)}/demote`,
+      { method: "POST", body: "{}" },
+    );
+  }
+  fundAccount(
+    id: string,
+    input: { requestId: string; amount: string; note: string },
+  ) {
+    return this.request<{
+      accountId: string;
+      transactionId: number;
+      amount: string;
+    }>(`/admin/accounts/${encodeURIComponent(id)}/fund`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
   }
   getPayment(id: string) {
     return this.request<Payment>(`/payments/${encodeURIComponent(id)}`);
