@@ -47,7 +47,20 @@ export default function BankHeader({ children }: { children?: ReactNode }) {
         </Link>
         {children}
         {app.loggedIn ? (
-          <>
+          <div className={styles.headerActions}>
+            <nav className={styles.managementNav} aria-label="口座管理メニュー">
+              <Link className={styles.managementLink} href="/settings">
+                口座管理
+              </Link>
+              <Link className={styles.managementLink} href="/settings#api-keys">
+                APIキー
+              </Link>
+              {admin && (
+                <Link className={styles.managementLink} href="/_admin">
+                  銀行管理
+                </Link>
+              )}
+            </nav>
             <button
               className={styles.accountButton}
               id="account-menu-button"
@@ -67,29 +80,6 @@ export default function BankHeader({ children }: { children?: ReactNode }) {
               MenuListProps={{ "aria-labelledby": "account-menu-button" }}
             >
               <MenuItem
-                component={Link}
-                href="/settings"
-                onClick={() => setAnchor(null)}
-              >
-                口座管理
-              </MenuItem>
-              <MenuItem
-                component={Link}
-                href="/settings#api-keys"
-                onClick={() => setAnchor(null)}
-              >
-                APIキー
-              </MenuItem>
-              {admin && (
-                <MenuItem
-                  component={Link}
-                  href="/_admin"
-                  onClick={() => setAnchor(null)}
-                >
-                  銀行管理
-                </MenuItem>
-              )}
-              <MenuItem
                 component="a"
                 href={new URL("/", authOrigin).href}
                 target="_blank"
@@ -98,10 +88,6 @@ export default function BankHeader({ children }: { children?: ReactNode }) {
               >
                 KokoAuthのアカウント設定
               </MenuItem>
-              <Divider />
-              <li style={{ padding: "8px 16px", listStyle: "none" }}>
-                <LanguageButton language={language} setLanguage={setLanguage} />
-              </li>
               <Divider />
               <MenuItem
                 onClick={() => {
@@ -112,7 +98,7 @@ export default function BankHeader({ children }: { children?: ReactNode }) {
                 ログアウト
               </MenuItem>
             </Menu>
-          </>
+          </div>
         ) : (
           <LanguageButton language={language} setLanguage={setLanguage} />
         )}
