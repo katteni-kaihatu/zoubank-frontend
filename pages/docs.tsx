@@ -57,6 +57,7 @@ export default function DocsPage() {
           <a href="#payments">支払い連携</a>
           <a href="#lifecycle">承認から精算まで</a>
           <a href="#retries">再送とエラー</a>
+          <a href="#statistics">全体統計</a>
           <a href="#specs">OpenAPI</a>
         </nav>
         <article className={styles.article}>
@@ -373,8 +374,29 @@ Authorization: Bearer zbk_<発行したキー>`}</code>
               </li>
             </ul>
           </section>
+          <section id="statistics">
+            <h2>全体統計</h2>
+            <p>
+              <code>GET /statistics?period=30</code> は認証なしで利用できます。
+              <code>period</code> は <code>30</code>・<code>90</code>・
+              <code>365</code>・<code>all</code> に対応しています。
+            </p>
+            <p>
+              日本時間の前日までを日別に集計し、流通量・通常口座数・取引額と件数・発行量・焼却量を返します。
+              個人の口座ID・取引明細は含まれません。金額は精度を保つため文字列です。
+            </p>
+            <p>
+              <code>asOf</code> は集計に含まれない最初の時刻です。
+              発行・焼却・流通量の推移は <code>ledgerStartDate</code>{" "}
+              以降のみ利用でき、記録がない値は <code>null</code> になります。
+              通常口座数は現在の口座タイプに基づき、BOT・管理口座を除きます。結果は5分間キャッシュされます。
+            </p>
+          </section>
           <section id="specs">
             <h2>OpenAPI</h2>
+            <p>
+              <a href="/docs/public-statistics.openapi.yaml">全体統計API</a>
+            </p>
             <p>
               リクエストとレスポンスの詳細は、仕様ファイルを参照してください。
             </p>

@@ -6,6 +6,7 @@ import HomeOutlined from "@mui/icons-material/HomeOutlined";
 import NorthEast from "@mui/icons-material/NorthEast";
 import SouthWest from "@mui/icons-material/SouthWest";
 import MenuBookOutlined from "@mui/icons-material/MenuBookOutlined";
+import BarChartOutlined from "@mui/icons-material/BarChartOutlined";
 import BankHeader from "./BankHeader";
 import { useApplication } from "@/contexts/Application";
 import styles from "./BankUI.module.css";
@@ -23,6 +24,7 @@ export const bankNavigation = [
   { href: "/send", label: "送金", icon: NorthEast },
   { href: "/receive", label: "受取", icon: SouthWest },
   { href: "/passbook", label: "通帳", icon: MenuBookOutlined },
+  { href: "/statistics", label: "全体統計", icon: BarChartOutlined },
 ];
 
 export function BankLayout({
@@ -58,7 +60,7 @@ export function BankLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
       <BankHeader>
-        {!publicPage && (
+        {(!publicPage || app.loggedIn) && (
           <nav className={styles.nav} aria-label="銀行メニュー">
             <div className={styles.navInner}>
               {bankNavigation.map(({ href, label, icon: Icon }) => (
@@ -128,6 +130,9 @@ export function BankLayout({
         </main>
       )}
       <footer className={styles.footer}>
+        <Link href="/statistics" style={{ marginRight: 24 }}>
+          全体統計
+        </Link>
         <Link href="/docs">開発者向けドキュメント</Link>
       </footer>
     </div>

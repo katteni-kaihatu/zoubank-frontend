@@ -1,6 +1,7 @@
 import type { Transaction, UserInfo } from "@/contexts/Application";
 import type { ResoniteUser } from "./hooks";
 import type { AccountActivityData } from "./activity";
+import type { PublicStatistics, StatisticsPeriod } from "./statistics";
 
 export type AccountInput = {
   accountName: string;
@@ -106,6 +107,13 @@ export class ApiError extends Error {
 }
 export class ApiClient {
   constructor(_endpoint?: string) {}
+  getPublicStatistics(period: StatisticsPeriod, signal?: AbortSignal) {
+    return this.request<PublicStatistics>(`/statistics?period=${period}`, {
+      credentials: "omit",
+      cache: "default",
+      signal,
+    });
+  }
   private async request<T>(
     path: string,
     options: RequestInit = {},
