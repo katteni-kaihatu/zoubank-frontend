@@ -322,6 +322,10 @@
   }
 }
 @media (max-width: 380px) {
+  .periods button {
+    font-size: 12px;
+    padding: 8px 2px;
+  }
   .totals {
     grid-template-columns: minmax(0, 1fr);
   }

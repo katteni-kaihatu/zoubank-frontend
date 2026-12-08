@@ -12,7 +12,7 @@ type Series = { metric: StatisticsMetric; label: string; color: string };
 const tick = (value: string) =>
   new Intl.NumberFormat("ja-JP", {
     notation: Math.abs(Number(value)) >= 10000 ? "compact" : "standard",
-    maximumFractionDigits: Math.abs(Number(value)) < 1 ? 2 : 0,
+    maximumFractionDigits: Number.isInteger(Number(value)) ? 0 : 2,
   }).format(Number(value));
 
 export function StatisticsChart({

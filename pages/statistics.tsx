@@ -11,6 +11,7 @@ import type { PublicStatistics, StatisticsPeriod } from "@/lib/statistics";
 import styles from "@/components/Statistics.module.css";
 
 const periods: { value: StatisticsPeriod; label: string }[] = [
+  { value: "1", label: "1日" },
   { value: "30", label: "30日" },
   { value: "90", label: "90日" },
   { value: "365", label: "1年" },
@@ -190,9 +191,10 @@ export default function StatisticsPage() {
               当日の取引は含みません。個人の口座情報や取引明細は公開していません。
             </p>
             <p>
-              {data.ledgerStartDate
-                ? `発行・焼却・流通量の推移は、${activityDate(data.ledgerStartDate, true)}から記録しています。それ以前は「記録なし」と表示します。`
-                : "発行・焼却・流通量は、記録開始後に表示します。"}
+              発行・焼却・流通量の推移は、取引履歴と当時の口座タイプから復元しています。判定できない部分は「記録なし」と表示します。
+            </p>
+            <p>
+              BOTが残高を持っていた期間の入金は、焼却として数えません。「1日」は昨日の集計です。
             </p>
             <p>
               通常口座数は現在の口座タイプに基づきます。1人が複数口座を持つ場合は、それぞれ1口座として数えます。

@@ -378,8 +378,9 @@ Authorization: Bearer zbk_<発行したキー>`}</code>
             <h2>全体統計</h2>
             <p>
               <code>GET /statistics?period=30</code> は認証なしで利用できます。
-              <code>period</code> は <code>30</code>・<code>90</code>・
-              <code>365</code>・<code>all</code> に対応しています。
+              <code>period</code> は <code>1</code>・<code>30</code>・
+              <code>90</code>・<code>365</code>・<code>all</code>{" "}
+              に対応しています。
             </p>
             <p>
               日本時間の前日までを日別に集計し、流通量・通常口座数・取引額と件数・発行量・焼却量を返します。
@@ -387,8 +388,11 @@ Authorization: Bearer zbk_<発行したキー>`}</code>
             </p>
             <p>
               <code>asOf</code> は集計に含まれない最初の時刻です。
-              発行・焼却・流通量の推移は <code>ledgerStartDate</code>{" "}
-              以降のみ利用でき、記録がない値は <code>null</code> になります。
+              発行・焼却・流通量は、過去の取引と当時の口座タイプから復元します。
+              <code>ledgerStartDate</code>{" "}
+              は復元対象の開始日です。判定できない値は <code>null</code>{" "}
+              になります。
+              <code>period=1</code> は昨日1日分を返します。
               通常口座数は現在の口座タイプに基づき、BOT・管理口座を除きます。
               口座数の履歴は <code>accountHistoryStartDate</code> より前が{" "}
               <code>null</code> です。

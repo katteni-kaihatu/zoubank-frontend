@@ -1,4 +1,4 @@
-export type StatisticsPeriod = "30" | "90" | "365" | "all";
+export type StatisticsPeriod = "1" | "30" | "90" | "365" | "all";
 export type StatisticsDay = {
   date: string;
   circulatingAmount: string | null;
