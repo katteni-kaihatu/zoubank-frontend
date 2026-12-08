@@ -10,6 +10,8 @@ import { useWalletProfiles } from "@/lib/useWalletProfiles";
 import { WalletProfileLine } from "./WalletProfileLine";
 import styles from "./BankUI.module.css";
 
+const RECENT_TRANSACTION_COUNT = 10;
+
 export type TransactionListProps = {
   incomingTransfers: Transaction[];
   outgoingTransfers: Transaction[];
@@ -49,7 +51,7 @@ export default function TransactionList({
   );
   const visible = pagination
     ? filtered
-    : filtered.slice(0, full ? viewSize : 5);
+    : filtered.slice(0, full ? viewSize : RECENT_TRANSACTION_COUNT);
   const profiles = useWalletProfiles(
     visible.flatMap((item) => {
       const id =
@@ -109,7 +111,11 @@ export default function TransactionList({
       {visible.length ? (
         <table className={styles.ledger}>
           <caption className={styles.srOnly}>
-            {full ? (bot ? "取引履歴" : "入出金明細") : "最近5件の取引"}
+            {full
+              ? bot
+                ? "取引履歴"
+                : "入出金明細"
+              : `最近${RECENT_TRANSACTION_COUNT}件の取引`}
           </caption>
           <thead>
             <tr>
@@ -167,15 +173,21 @@ export default function TransactionList({
                     <div className={styles.counterparty}>
                       <div className={styles.counterpartyText}>
                         <strong>
-                          {peer
-                            ? accountName(peer)
-                            : item.kind === "BURN"
-                              ? "焼却"
-                              : "不明な口座"}
+                          <WalletProfileLine
+                            profile={peer ? profiles[peer.id] : null}
+                            label={
+                              peer
+                                ? `${accountName(peer)}の所有者プロフィール`
+                                : undefined
+                            }
+                          >
+                            {peer
+                              ? accountName(peer)
+                              : item.kind === "BURN"
+                                ? "焼却"
+                                : "不明な口座"}
+                          </WalletProfileLine>
                         </strong>
-                        <WalletProfileLine
-                          profile={peer ? profiles[peer.id] : null}
-                        />
                         <small>
                           {label}
                           {bot && !outgoing && Number(item.burnedAmount) > 0

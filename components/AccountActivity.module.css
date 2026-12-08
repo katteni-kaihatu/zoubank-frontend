@@ -1,0 +1,428 @@
+.activity {
+  margin-bottom: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.heading h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.heading p {
+  margin: 4px 0 0;
+  color: var(--secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.heading p span {
+  margin-left: 12px;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.controls {
+  padding: 4px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.controls button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--secondary);
+  font: inherit;
+  font-size: 12px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.controls button[aria-pressed="true"] {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.controls button:hover {
+  color: var(--ink);
+  border-color: var(--line);
+}
+.controls button:focus-visible,
+.dailyData summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+}
+.mainChart {
+  min-width: 0;
+  padding: 20px 24px;
+}
+.chartHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.chartHeading h3,
+.aside h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.figure {
+  margin: 16px 0 0;
+}
+.readout {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-height: 44px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.readout time {
+  color: var(--secondary);
+}
+.readout strong {
+  font-size: 18px;
+  font-weight: 500;
+  margin-left: 8px;
+  overflow-wrap: anywhere;
+}
+.readout small,
+.totals small {
+  font-size: 11px;
+  margin-left: 4px;
+  color: var(--secondary);
+}
+.readout span {
+  display: inline-flex;
+  align-items: baseline;
+}
+.incomingKey,
+.outgoingKey,
+.balanceKey {
+  display: inline-block;
+  height: 8px;
+  width: 8px;
+  flex-shrink: 0;
+  border-radius: 1px;
+  margin-right: 6px;
+}
+.incomingKey {
+  background: #397b67;
+}
+.outgoingKey {
+  background: #75899a;
+}
+.balanceKey {
+  width: 14px;
+  height: 2px;
+  background: var(--accent);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  font-size: 11px;
+  color: var(--secondary);
+}
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+}
+.chart {
+  position: relative;
+  height: 268px;
+  padding: 8px 0 24px 56px;
+}
+.yAxis {
+  position: absolute;
+  top: 8px;
+  bottom: 24px;
+  left: 0;
+  width: 48px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.yAxis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+}
+.combinedChart {
+  padding-right: 56px;
+}
+.rightAxis {
+  left: auto;
+  right: 0;
+  text-align: left;
+}
+.rightAxis span {
+  right: auto;
+  left: 0;
+}
+.combinedChart .xAxis {
+  right: 56px;
+}
+.combinedChart .incomingBar,
+.combinedChart .outgoingBar {
+  opacity: 0.5;
+}
+.plot {
+  height: 100%;
+  position: relative;
+}
+.plot svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+.gridLine {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.balanceLine {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.incomingBar {
+  fill: #397b67;
+}
+.outgoingBar {
+  fill: #75899a;
+}
+.cursor {
+  stroke: var(--secondary);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}
+.xAxis {
+  position: absolute;
+  bottom: 0;
+  left: 56px;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--secondary);
+  line-height: 1.7;
+}
+.dailyData {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.dailyData summary {
+  width: fit-content;
+  padding: 4px 0;
+  cursor: pointer;
+  color: var(--accent);
+}
+.tableScroll {
+  overflow: auto;
+  max-height: 280px;
+  margin-top: 8px;
+}
+.dailyData table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.dailyData th,
+.dailyData td {
+  padding: 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.dailyData th:first-child {
+  text-align: left;
+}
+.dailyData thead {
+  background: var(--raised);
+}
+.aside {
+  padding: 24px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.totals {
+  margin: 16px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.totals > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 12px;
+}
+.totals dt {
+  font-size: 12px;
+  color: var(--secondary);
+  flex-shrink: 0;
+}
+.totals dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.totals .net {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.transactionCount {
+  font-size: 12px;
+  color: var(--secondary);
+  margin: 8px 0 0;
+}
+.aside .peersTitle {
+  margin-top: 28px;
+}
+.peers {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.peers li + li {
+  margin-top: 16px;
+}
+.peerHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 12px;
+}
+.peerHeading > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.peerHeading small {
+  flex-shrink: 0;
+  color: var(--secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.peerTrack {
+  height: 3px;
+  margin-top: 8px;
+  background: var(--raised);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.peerTrack span {
+  display: block;
+  height: 100%;
+  background: #a5b7c3;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 900px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aside {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 32px;
+    align-items: start;
+  }
+  .aside > h3,
+  .totals,
+  .transactionCount {
+    grid-column: 1;
+  }
+  .aside .peersTitle {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+  .peers {
+    grid-column: 2;
+    grid-row: 2 / 4;
+  }
+}
+@media (max-width: 560px) {
+  .heading,
+  .mainChart,
+  .aside {
+    padding: 16px;
+  }
+  .heading {
+    gap: 12px;
+  }
+  .chart {
+    height: 232px;
+    padding-left: 44px;
+  }
+  .yAxis {
+    width: 38px;
+  }
+  .xAxis {
+    left: 44px;
+  }
+  .combinedChart {
+    padding-right: 44px;
+  }
+  .combinedChart .xAxis {
+    right: 44px;
+  }
+  .readout strong {
+    font-size: 16px;
+    margin-left: 4px;
+  }
+  .aside {
+    display: block;
+  }
+  .aside .peersTitle {
+    margin-top: 24px;
+  }
+}
