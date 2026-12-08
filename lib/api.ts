@@ -14,10 +14,12 @@ export type RecipientInfo = RecipientAddress & {
   matchedBy: "account" | "address" | "kokoauth" | "resonite";
   isMainAccount: boolean;
 };
-export type GamePayment = {
+export type Payment = {
   id: string;
   reference: string;
   applicationName: string;
+  title?: string;
+  description?: string | null;
   stake: number;
   rewardLimit: number;
   status: "PENDING" | "PAID" | "STARTED" | "SETTLED" | "REFUNDED" | "CANCELLED";
@@ -27,6 +29,8 @@ export type GamePayment = {
   expiresAt: string;
   returnUrl: string;
 };
+/** @deprecated Use Payment. */
+export type GamePayment = Payment;
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -83,19 +87,23 @@ export class ApiClient {
   getAccounts() {
     return this.request<UserInfo[]>("/accounts");
   }
-  getGamePayment(id: string) {
-    return this.request<GamePayment>(
-      `/game-payments/${encodeURIComponent(id)}`,
-    );
+  getPayment(id: string) {
+    return this.request<Payment>(`/payments/${encodeURIComponent(id)}`);
   }
-  approveGamePayment(id: string, accountId: string) {
-    return this.request<GamePayment>(
-      `/game-payments/${encodeURIComponent(id)}/approve`,
+  approvePayment(id: string, accountId: string) {
+    return this.request<Payment>(
+      `/payments/${encodeURIComponent(id)}/approve`,
       {
         method: "POST",
         body: JSON.stringify({ accountId }),
       },
     );
+  }
+  getGamePayment(id: string) {
+    return this.getPayment(id);
+  }
+  approveGamePayment(id: string, accountId: string) {
+    return this.approvePayment(id, accountId);
   }
   getAccount(id: string) {
     return this.request<UserInfo>(`/accounts/${encodeURIComponent(id)}`);

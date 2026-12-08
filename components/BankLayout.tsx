@@ -121,6 +121,9 @@ export function BankLayout({
           <p role="status">口座情報を読み込んでいます…</p>
         </main>
       )}
+      <footer className={styles.footer}>
+        <Link href="/docs">開発者向けドキュメント</Link>
+      </footer>
     </div>
   );
 }

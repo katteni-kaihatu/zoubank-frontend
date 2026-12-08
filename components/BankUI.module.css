@@ -98,6 +98,16 @@
   margin: 0 auto;
   padding: 32px;
 }
+.footer {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 32px 32px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.footer a {
+  color: var(--accent);
+}
 .pageHeading {
   display: flex;
   align-items: center;

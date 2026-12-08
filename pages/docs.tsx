@@ -1,0 +1,327 @@
+import { BankLayout } from "@/components/BankLayout";
+import styles from "./docs.module.css";
+
+const paymentExample = `POST https://zoubank.resonite.love/api/payments
+Authorization: Bearer <アプリ用APIキー>
+Content-Type: application/json
+
+{
+  "reference": "cfec77cb-665b-4e64-bb53-a9cf225413ac",
+  "payerAuthId": "<KokoAuth ID>",
+  "title": "季節大会 エントリー",
+  "description": "1回分の参加費です。報酬は大会終了後に精算します。",
+  "stake": 100,
+  "rewardLimit": 500,
+  "bonusPercent": 0
+}`;
+
+const paymentEndpoints = [
+  ["GET", "/payments/application", "アプリと上限を確認", "アプリキー"],
+  ["POST", "/payments", "支払い依頼を作成・再取得", "アプリキー"],
+  [
+    "GET",
+    "/payments/{id}",
+    "自分の支払いの状態を取得",
+    "アプリキー / 本人のCookie",
+  ],
+  [
+    "POST",
+    "/payments/{id}/approve",
+    "選択した口座から支払う",
+    "本人のCookie + Origin",
+  ],
+  [
+    "POST",
+    "/payments/{id}/start",
+    "支払い済みの依頼を開始済みにする",
+    "アプリキー",
+  ],
+  ["POST", "/payments/{id}/settle", "報酬を精算する", "アプリキー"],
+  ["POST", "/payments/{id}/cancel", "未払いの依頼を取り消す", "アプリキー"],
+  ["POST", "/payments/{id}/refund", "支払額を返金する", "アプリキー"],
+];
+
+export default function DocsPage() {
+  return (
+    <BankLayout
+      title="開発者向けドキュメント"
+      description="認証・口座・送金・支払い連携の使い方"
+      publicPage
+    >
+      <div className={styles.layout}>
+        <nav className={styles.contents} aria-label="ドキュメントの目次">
+          <a href="#overview">はじめに</a>
+          <a href="#auth">認証</a>
+          <a href="#accounts">口座と送金</a>
+          <a href="#payments">支払い連携</a>
+          <a href="#lifecycle">承認から精算まで</a>
+          <a href="#retries">再送とエラー</a>
+          <a href="#specs">OpenAPI</a>
+        </nav>
+        <article className={styles.article}>
+          <section id="overview">
+            <h2>はじめに</h2>
+            <p>
+              🐘銀行は、コミュニティのポイントを管理するサービスです。口座間の送金と、連携サービスでの支払い・報酬の精算に対応しています。
+            </p>
+            <p>
+              公開APIの基点は <code>https://zoubank.resonite.love/api</code>{" "}
+              です。このページのAPIパスは、この基点からの相対パスで表記しています。
+            </p>
+            <p>
+              支払い連携には、運営者によるアプリ登録が必要です。サービス名・専用BOT口座・戻り先URL・上限・アプリ用APIキーを登録します。
+            </p>
+          </section>
+          <section id="auth">
+            <h2>認証</h2>
+            <p>
+              口座の利用者はKokoAuthでログインします。銀行の <code>/login</code>{" "}
+              から認証し、戻ってきたトークンを <code>POST /auth</code>{" "}
+              に渡すと、銀行のログインCookieが発行されます。
+            </p>
+            <p>
+              支払いの作成・開始・精算は、サービスのサーバーからアプリ用APIキーを使って呼び出します。支払いを承認するのは銀行にログインした本人です。
+            </p>
+            <pre>
+              <code>{`Authorization: Bearer <アプリ用APIキー>`}</code>
+            </pre>
+            <p>
+              アプリ用キーはユーザーの送金用キーとは別です。ブラウザには渡さず、サービスのサーバーで保管してください。ログインしただけでは引き落としは発生しません。
+            </p>
+          </section>
+          <section id="accounts">
+            <h2>口座と送金</h2>
+            <p>
+              <code>GET /user</code> でログイン中の利用者、
+              <code>GET /accounts</code>{" "}
+              で所有口座を取得します。口座ID、KokoAuth
+              ID、支店名と口座番号の組み合わせを使った送金先の指定に対応しています。
+            </p>
+            <p>
+              <code>POST /transaction</code>{" "}
+              は通常の送金です。ログインCookie、または送金元のユーザー用APIキーで認証します。同じリクエストの再送を重複排除する機能はありません。
+            </p>
+            <pre>
+              <code>{`POST /transaction
+{
+  "senderId": "<自分の口座ID>",
+  "recipientId": "<送金先の口座ID>",
+  "amount": "100",
+  "memo": "お礼"
+}`}</code>
+            </pre>
+            <p>
+              サービスの料金を受け取る場合は、次の支払い連携を使うと、本人の承認と重複防止を銀行側で管理できます。
+            </p>
+          </section>
+          <section id="payments">
+            <h2>支払い連携</h2>
+            <p>
+              サービス側でUUID v4の <code>reference</code>{" "}
+              を1件の利用ごとに発行します。同じ利用について再送するときは、この値とリクエスト内容を変えません。
+            </p>
+            <pre>
+              <code>{paymentExample}</code>
+            </pre>
+            <div className={styles.tableWrap}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>項目</th>
+                    <th>内容</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <code>reference</code>
+                    </td>
+                    <td>サービスが発行するUUID v4。同じアプリ内で一意。</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <code>payerAuthId</code>
+                    </td>
+                    <td>支払う本人のKokoAuth ID。</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <code>title</code>
+                    </td>
+                    <td>
+                      任意の支払い名。1〜120文字・1行。省略時は登録済みサービス名。
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <code>description</code>
+                    </td>
+                    <td>
+                      任意の説明。最大2,000文字・改行可。HTMLやMarkdownとしては表示しません。
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <code>stake</code>
+                    </td>
+                    <td>支払額。1以上の整数で、アプリの上限以下。</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <code>rewardLimit</code>
+                    </td>
+                    <td>
+                      基本報酬の上限。支払額以上、アプリの報酬上限以下の整数。
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <code>bonusPercent</code>
+                    </td>
+                    <td>
+                      追加報酬なしは0。1・5・25は運営者が追加報酬を許可したアプリで利用できます。
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              作成結果の <code>id</code> を使い、利用者に{" "}
+              <code>https://zoubank.resonite.love/payment?id=支払いID</code>{" "}
+              を開いてもらいます。支払い名・説明・金額は作成後に変更できません。
+            </p>
+            <p>
+              既存の <code>/game-payments</code> APIと{" "}
+              <code>/game-payment</code> 画面も引き続き利用できます。
+            </p>
+          </section>
+          <section id="lifecycle">
+            <h2>承認から精算まで</h2>
+            <div
+              className={styles.states}
+              aria-label="未払い、支払い済み、開始済み、精算済みの順に進みます"
+            >
+              <code>PENDING</code>
+              <span aria-hidden="true">→</span>
+              <code>PAID</code>
+              <span aria-hidden="true">→</span>
+              <code>STARTED</code>
+              <span aria-hidden="true">→</span>
+              <code>SETTLED</code>
+            </div>
+            <ol>
+              <li>
+                銀行の確認画面で本人が支払います。この時点で、選択中の口座から支払額を引き落とします。
+              </li>
+              <li>
+                本人がサービスへ戻ります。登録した戻り先URLに、
+                <code>reference</code>{" "}
+                のクエリが付きます。パラメーター名はアプリ登録時に変更できます。既存アプリの{" "}
+                <code>challenge</code> は維持します。
+              </li>
+              <li>
+                サービスのサーバーが銀行APIで <code>PAID</code> を確認し、
+                <code>/start</code>{" "}
+                を呼んでから利用を開始します。戻り先URLへのアクセスだけでは支払い済みと判断しません。
+              </li>
+              <li>
+                終了時に <code>/settle</code>{" "}
+                を呼びます。報酬は、実際に支払った口座へ入金されます。
+              </li>
+            </ol>
+            <pre>
+              <code>{`POST /payments/{id}/settle
+{ "amount": 200, "bonusCount": 0 }`}</code>
+            </pre>
+            <p>
+              <code>amount</code>{" "}
+              は基本報酬です。追加報酬の1単位は、率が1・5なら{" "}
+              <code>floor(stake × 率 / 100)</code>、25なら{" "}
+              <code>stake / 4</code> です。この単価に <code>bonusCount</code>{" "}
+              を掛けて加算します。単位数の意味と結果の検証はサービス側で決めます。追加報酬の回数上限は銀行では設けていません。
+            </p>
+            <p>
+              未払いの取り消しは <code>/cancel</code>
+              、支払い済み・開始済みの返金は <code>/refund</code>{" "}
+              です。返金額は最初の支払額です。精算と返金の両方を実行することはできません。
+            </p>
+            <p>
+              支払い依頼の有効期限は15分です。期限切れでは承認できません。銀行は自動でサービスを開始したり、結果を計算したりしません。現在、支払い完了Webhookは提供していません。
+            </p>
+            <div className={styles.tableWrap}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>メソッド</th>
+                    <th>パス</th>
+                    <th>用途</th>
+                    <th>認証</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paymentEndpoints.map(([method, path, purpose, auth]) => (
+                    <tr key={path + method}>
+                      <td>
+                        <code>{method}</code>
+                      </td>
+                      <td>
+                        <code>{path}</code>
+                      </td>
+                      <td>{purpose}</td>
+                      <td>{auth}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section id="retries">
+            <h2>再送とエラー</h2>
+            <p>
+              応答が途切れた場合は、新しい依頼を作らず、同じIDで状態を確認して再送します。作成・承認・精算は重複して実行されないように管理しています。精算の再送では、最初に送った報酬額と単位数を維持してください。
+            </p>
+            <ul>
+              <li>
+                <code>400</code>
+                ：項目・金額が不正、または口座残高が不足しています。
+              </li>
+              <li>
+                <code>401</code>：ログインやAPIキーを確認してください。
+              </li>
+              <li>
+                <code>403</code>：承認元のOriginが一致していません。
+              </li>
+              <li>
+                <code>404</code>
+                ：対象がないか、その利用者・アプリにはアクセスできません。
+              </li>
+              <li>
+                <code>409</code>
+                ：同じ参照IDに別の条件を指定した、期限切れ、または現在の状態では実行できません。
+              </li>
+            </ul>
+          </section>
+          <section id="specs">
+            <h2>OpenAPI</h2>
+            <p>
+              リクエストとレスポンスの詳細は、仕様ファイルを参照してください。
+            </p>
+            <ul>
+              <li>
+                <a href="/docs/game-payments.openapi.yaml">
+                  支払い連携 API 1.4.0
+                </a>
+              </li>
+              <li>
+                <a href="/docs/bank-accounts.openapi.yaml">口座・送金先 API</a>
+              </li>
+              <li>
+                <a href="/docs/bank-login.openapi.yaml">ログイン API</a>
+              </li>
+            </ul>
+          </section>
+        </article>
+      </div>
+    </BankLayout>
+  );
+}

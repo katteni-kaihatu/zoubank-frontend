@@ -3,6 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "scripts": {
+    "docs:sync": "node scripts/sync-api-docs.mjs",
     "dev:local": "node scripts/dev.mjs",
     "dev": "next dev -p 3001",
     "build": "next build",
