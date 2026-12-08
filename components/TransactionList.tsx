@@ -6,6 +6,8 @@ import { type Transaction, useApplication } from "@/contexts/Application";
 import { accountName, formatAmount, sortedTransactions } from "@/lib/bank";
 import type { AdminAccount, TransactionDirection } from "@/lib/api";
 import { CopyButton } from "./CopyButton";
+import { useWalletProfiles } from "@/lib/useWalletProfiles";
+import { WalletProfileLine } from "./WalletProfileLine";
 import styles from "./BankUI.module.css";
 
 export type TransactionListProps = {
@@ -48,6 +50,16 @@ export default function TransactionList({
   const visible = pagination
     ? filtered
     : filtered.slice(0, full ? viewSize : 5);
+  const profiles = useWalletProfiles(
+    visible.flatMap((item) => {
+      const id =
+        item.senderUserId === viewedAccount?.id
+          ? item.recipientUserId
+          : item.senderUserId;
+      return id ? [id] : [];
+    }),
+    account ? null : viewedAccount?.id ?? "",
+  );
 
   return (
     <section
@@ -161,6 +173,9 @@ export default function TransactionList({
                               ? "焼却"
                               : "不明な口座"}
                         </strong>
+                        <WalletProfileLine
+                          profile={peer ? profiles[peer.id] : null}
+                        />
                         <small>
                           {label}
                           {bot && !outgoing && Number(item.burnedAmount) > 0

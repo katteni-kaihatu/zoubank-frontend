@@ -69,6 +69,14 @@ export type BotRoleRequest = {
   requester?: AdminAccount | null;
 };
 export type TransactionDirection = "all" | "incoming" | "outgoing";
+export type WalletProfile = {
+  displayName: string | null;
+  avatarDataUrl: string | null;
+};
+export type WalletProfiles = {
+  profiles: Record<string, WalletProfile | null>;
+  available: boolean;
+};
 export type AdminAccountDetail = {
   account: AdminAccount;
   transactions: Transaction[];
@@ -176,6 +184,18 @@ export class ApiClient {
   getAdminAccounts(q = "") {
     return this.request<AdminAccount[]>(
       `/admin/accounts?${new URLSearchParams({ q })}`,
+    );
+  }
+  getWalletProfiles(
+    accountIds: string[],
+    sourceAccountId: string | null,
+    signal?: AbortSignal,
+  ) {
+    return this.request<WalletProfiles>(
+      sourceAccountId
+        ? `/accounts/${encodeURIComponent(sourceAccountId)}/profiles`
+        : "/admin/profiles",
+      { method: "POST", body: JSON.stringify({ accountIds }), signal },
     );
   }
   getAdminAccount(

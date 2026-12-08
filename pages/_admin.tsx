@@ -18,6 +18,8 @@ import {
 } from "@mui/material";
 import { BankLayout } from "@/components/BankLayout";
 import { CopyButton } from "@/components/CopyButton";
+import { WalletProfileLine } from "@/components/WalletProfileLine";
+import { useWalletProfiles } from "@/lib/useWalletProfiles";
 import { requestStatus } from "@/components/AccountAccess";
 import { useApi } from "@/contexts/Api";
 import { useApplication } from "@/contexts/Application";
@@ -51,6 +53,10 @@ export default function BankAdminPage() {
   }, [router.query.tab]);
   const [requests, setRequests] = useState<BotRoleRequest[]>([]);
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
+  const profiles = useWalletProfiles(
+    accounts.map((account) => account.id),
+    null,
+  );
   const [actions, setActions] = useState<BankAdminAction[]>([]);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
@@ -304,6 +310,7 @@ export default function BankAdminPage() {
                           >
                             <strong>{accountName(account)}</strong>
                           </Link>
+                          <WalletProfileLine profile={profiles[account.id]} />
                           <p>
                             {account.branchName} / {account.accountNumber}
                           </p>

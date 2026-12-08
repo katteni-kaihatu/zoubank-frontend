@@ -4,6 +4,8 @@ import { useRouter } from "next/router";
 import { Alert, Button } from "@mui/material";
 import { BankLayout } from "@/components/BankLayout";
 import { CopyButton } from "@/components/CopyButton";
+import { WalletProfileLine } from "@/components/WalletProfileLine";
+import { useWalletProfiles } from "@/lib/useWalletProfiles";
 import TransactionList from "@/components/TransactionList";
 import { useApi } from "@/contexts/Api";
 import { useApplication } from "@/contexts/Application";
@@ -73,6 +75,7 @@ export default function AdminAccountPage() {
   }, [api, loggedIn, accountId, direction, key]);
   const current = view.key === key ? view : null;
   const data = current?.data;
+  const profiles = useWalletProfiles(data ? [data.account.id] : [], null);
   async function loadMore() {
     const controller = request.current;
     if (
@@ -146,7 +149,10 @@ export default function AdminAccountPage() {
             <dl className={access.accountFacts}>
               <div>
                 <dt>口座名義</dt>
-                <dd>{accountName(data.account)}</dd>
+                <dd>
+                  {accountName(data.account)}
+                  <WalletProfileLine profile={profiles[data.account.id]} />
+                </dd>
               </div>
               <div>
                 <dt>支店・口座番号</dt>

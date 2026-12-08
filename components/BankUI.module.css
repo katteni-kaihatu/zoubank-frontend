@@ -339,6 +339,19 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.profileLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.profileLine img {
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
 .counterpartyText strong {
   font-weight: 500;
 }
