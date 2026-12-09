@@ -6,7 +6,6 @@ import {
   CardContent,
   CircularProgress,
   Container,
-  TextField,
   Typography,
 } from "@mui/material";
 import { BankLayout } from "@/components/BankLayout";
@@ -30,7 +29,6 @@ function WalletConfirmPage() {
 
   const [info, setInfo] = useState<AuthInfo | null>(null);
   const [loading, setLoading] = useState(true);
-  const [confirmCode, setConfirmCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [approved, setApproved] = useState(false);
@@ -93,7 +91,6 @@ function WalletConfirmPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           loginId: info.loginId,
-          confirmCode: confirmCode.trim(),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -135,8 +132,8 @@ function WalletConfirmPage() {
               </Box>
             ) : approved ? (
               <Alert severity="success">
-                承認しました！Resonite
-                に戻ってウォレットをご確認ください。このタブは閉じて構いません。
+                承認しました！数秒以内に Resonite
+                ウォレットが自動でログインされます。このタブは閉じて構いません。
               </Alert>
             ) : info ? (
               <Box
@@ -150,8 +147,12 @@ function WalletConfirmPage() {
                   Resonite ウォレット（対象 ID:{" "}
                   <strong>{info.expectedResoniteUserId}</strong>）に、約{" "}
                   <strong>{ttlHours} 時間</strong>
-                  有効な残高確認・送金権限を付与します。心当たりのないリクエストの場合は、このページを閉じてください。
+                  有効な残高確認・送金権限を付与します。
                 </Typography>
+                <Alert severity="warning">
+                  必ずご自身の Resonite
+                  ウォレットから開いたリンクであることを確認してください。他者から送られたリンクでは承認しないでください。
+                </Alert>
                 {!info.matchesCurrentUser ? (
                   <Alert severity="error">
                     現在ブラウザでログイン中の 🐘銀行アカウントは、この Resonite
@@ -159,25 +160,13 @@ function WalletConfirmPage() {
                   </Alert>
                 ) : (
                   <>
-                    <TextField
-                      label="ウォレット画面の4桁確認コード"
-                      value={confirmCode}
-                      onChange={(e) =>
-                        setConfirmCode(
-                          e.target.value.replace(/\D/g, "").slice(0, 4),
-                        )
-                      }
-                      inputProps={{ inputMode: "numeric", maxLength: 4 }}
-                      autoFocus
-                      fullWidth
-                      required
-                    />
                     {error && <Alert severity="error">{error}</Alert>}
                     <Button
                       type="submit"
                       variant="contained"
+                      size="large"
                       fullWidth
-                      disabled={submitting || confirmCode.length !== 4}
+                      disabled={submitting}
                     >
                       {submitting ? (
                         <CircularProgress size={22} color="inherit" />
