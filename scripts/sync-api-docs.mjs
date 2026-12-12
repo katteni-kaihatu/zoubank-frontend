@@ -8,6 +8,7 @@ const output = resolve(root, "public/docs");
 await mkdir(output, { recursive: true });
 for (const name of [
   "game-payments.openapi.yaml",
+  "payment-authorizations.openapi.yaml",
   "bank-accounts.openapi.yaml",
   "bank-login.openapi.yaml",
   "account-access.openapi.yaml",

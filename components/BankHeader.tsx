@@ -55,6 +55,12 @@ export default function BankHeader({ children }: { children?: ReactNode }) {
               <Link className={styles.managementLink} href="/settings#api-keys">
                 APIキー
               </Link>
+              <Link className={styles.managementLink} href="/applications">
+                アプリ
+              </Link>
+              <Link className={styles.managementLink} href="/authorizations">
+                かんたん払い
+              </Link>
               {admin && (
                 <Link className={styles.managementLink} href="/_admin">
                   銀行管理

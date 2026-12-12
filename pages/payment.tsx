@@ -15,6 +15,8 @@ export default function PaymentPage() {
   const [error, setError] = useState("");
   const [paying, setPaying] = useState(false);
   const id = typeof router.query.id === "string" ? router.query.id : null;
+  // 連携サービスが小窓で開いたときは、支払い後に自動で閉じて元の画面へ戻す。
+  const popup = router.query.popup === "1";
   const contextKey = useRef("");
   contextKey.current = `${id}:${app.ownerInfo?.id ?? ""}`;
   useEffect(() => {
@@ -50,6 +52,8 @@ export default function PaymentPage() {
       const updated = await api.approvePayment(payment.id, app.userInfo.id);
       if (contextKey.current !== requestKey) return;
       setPayment(updated);
+      // スクリプトで開かれた窓でなければ閉じられないので、その場合は通常の完了表示が残る。
+      if (popup) window.close();
       await app.reloadUserInfo();
     } catch (e) {
       if (contextKey.current !== requestKey) return;
@@ -128,13 +132,23 @@ export default function PaymentPage() {
                     ? "支払いを確認中…"
                     : `${payment.stake.toLocaleString()}🐘を支払う`}
                 </Button>
-                <Button
-                  href={payment.returnUrl}
-                  disabled={paying}
-                  sx={{ mt: 2 }}
-                >
-                  支払わずに戻る
-                </Button>
+                {popup ? (
+                  <Button
+                    onClick={() => window.close()}
+                    disabled={paying}
+                    sx={{ mt: 2 }}
+                  >
+                    支払わずに閉じる
+                  </Button>
+                ) : (
+                  <Button
+                    href={payment.returnUrl}
+                    disabled={paying}
+                    sx={{ mt: 2 }}
+                  >
+                    支払わずに戻る
+                  </Button>
+                )}
               </>
             ) : (
               <>

@@ -1,4 +1,5 @@
 import { BankLayout } from "@/components/BankLayout";
+import Link from "next/link";
 import styles from "./docs.module.css";
 
 const paymentExample = `POST https://zoubank.resonite.love/api/payments
@@ -55,6 +56,7 @@ export default function DocsPage() {
           <a href="#accounts">口座と送金</a>
           <a href="#keys">APIキーとBOT権限</a>
           <a href="#payments">支払い連携</a>
+          <a href="#authorizations">アプリ登録と支払い許可</a>
           <a href="#lifecycle">承認から精算まで</a>
           <a href="#retries">再送とエラー</a>
           <a href="#statistics">全体統計</a>
@@ -71,7 +73,7 @@ export default function DocsPage() {
               です。このページのAPIパスは、この基点からの相対パスで表記しています。
             </p>
             <p>
-              支払い連携には、運営者によるアプリ登録が必要です。サービス名・専用BOT口座・戻り先URL・上限・アプリ用APIキーを登録します。
+              支払い連携にはアプリ登録が必要です。「アプリ」からサービス名・所有口座・戻り先URLを登録すると、アプリ用APIキーを発行できます。USER口座は残高から報酬を支払い、ポイントを発行するBOT口座には管理者の承認が必要です。
             </p>
           </section>
           <section id="auth">
@@ -374,6 +376,55 @@ Authorization: Bearer zbk_<発行したキー>`}</code>
               </li>
             </ul>
           </section>
+          <section id="authorizations">
+            <h2>アプリ登録と支払い許可</h2>
+            <p>
+              <Link href="/applications">アプリ登録</Link>
+              から発行したAPIキーは、サービスのサーバーだけに保存してください。USER口座を使う場合、支払い承認時に参加費と報酬上限の大きい方を確保します。確保した額は精算・返金まで送金に使えません。追加ボーナスの{" "}
+              <code>bonusPercent</code> は0にします。
+            </p>
+            <ol>
+              <li>
+                <code>POST /payments</code> で、認証済み利用者のKokoAuth
+                IDを指定して支払いを作成します。
+              </li>
+              <li>
+                <code>GET /payments/&#123;id&#125;/authorization</code>{" "}
+                で、残り枠・支払元・1回の上限・期限を確認します。
+              </li>
+              <li>
+                枠があれば、サービス内で金額を確認し、
+                <code>
+                  POST /payments/&#123;id&#125;/approve-with-authorization
+                </code>{" "}
+                に表示した許可の <code>authorizationId</code> を送ります。
+              </li>
+              <li>
+                初回や枠不足では{" "}
+                <code>POST /payment-authorizations/requests</code> に{" "}
+                <code>reference</code>・<code>paymentId</code>・
+                <code>additionalAmount</code> を送り、返された{" "}
+                <code>confirmationUrl</code>{" "}
+                を銀行の小窓などで開きます。既存枠への追加は{" "}
+                <code>authorizationId</code> も指定します。
+              </li>
+              <li>
+                銀行で本人が承認すると、枠の追加と今回の支払いが一緒に確定します。サービスは支払い状態が{" "}
+                <code>PAID</code> になったことをAPIで確認します。
+              </li>
+            </ol>
+            <p>
+              初回の上限は <code>perPaymentLimit</code>、有効期間は{" "}
+              <code>validDays</code>{" "}
+              で指定できます。既存枠への追加では、支払元・1回の上限・期限は変わりません。枠不足ではHTTP
+              409を返し、引き落としません。同じ支払いの再送で二重に引き落とすことはありません。
+            </p>
+            <p>
+              返金は消費した枠も一度だけ戻します。報酬では枠は増えません。利用者は
+              <Link href="/authorizations">支払い許可</Link>
+              から確認・解除できます。許可IDだけでは支払えず、アプリ用キーと本人の同意が必要です。
+            </p>
+          </section>
           <section id="statistics">
             <h2>全体統計</h2>
             <p>
@@ -409,6 +460,11 @@ Authorization: Bearer zbk_<発行したキー>`}</code>
               リクエストとレスポンスの詳細は、仕様ファイルを参照してください。
             </p>
             <ul>
+              <li>
+                <a href="/docs/payment-authorizations.openapi.yaml">
+                  アプリ登録・支払い許可 API
+                </a>
+              </li>
               <li>
                 <a href="/docs/game-payments.openapi.yaml">
                   支払い連携 API 1.5.0
