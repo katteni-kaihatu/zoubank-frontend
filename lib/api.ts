@@ -13,7 +13,7 @@ export type RecipientAddress = { branchName: string; accountNumber: string };
 export type RecipientInfo = RecipientAddress & {
   id: string;
   accountName: string;
-  matchedBy: "account" | "address" | "kokoauth" | "resonite";
+  matchedBy: "account" | "address" | "kokoauth" | "resonite" | "misskey";
   isMainAccount: boolean;
 };
 export type Payment = {

@@ -99,7 +99,18 @@ export default function DocsPage() {
               <code>GET /user</code> でログイン中の利用者、
               <code>GET /accounts</code>{" "}
               で所有口座を取得します。口座ID、KokoAuth
-              ID、支店名と口座番号の組み合わせを使った送金先の指定に対応しています。
+              ID、支店名と口座番号、Misskeyのアドレスを使った送金先の指定に対応しています。
+            </p>
+            <p>
+              <code>@kokoa@misskey.grid-space.io</code>{" "}
+              のようなアドレスは、KokoAuthに連携した利用者のメイン口座に対応します。先頭の
+              @
+              は省略できます。ぐりすぺとれぞらぶのMisskeyが対象です。送金画面では口座名義・支店名・番号を確認してから送金できます。
+            </p>
+            <p>
+              <code>GET /accounts/resolve?recipient=…</code>{" "}
+              で送金先を確認できます。通常の送金APIでは <code>recipientId</code>{" "}
+              にMisskeyのアドレスを直接指定することもできます。未連携の利用者や銀行口座がない利用者への送金では、新しい口座を作りません。
             </p>
             <p>
               <code>POST /transaction</code>{" "}

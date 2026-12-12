@@ -13,6 +13,7 @@ const sourceLabels = {
   address: "支店名・口座番号で指定",
   kokoauth: "KokoAuth IDで指定",
   resonite: "Resonite IDで指定",
+  misskey: "Misskeyのアドレスで指定",
 };
 
 export function RecipientField({
@@ -77,11 +78,11 @@ export function RecipientField({
         maxRows={4}
         disabled={disabled}
         error={current && resolution.status === "error"}
-        placeholder="受取リンク、または 本店 / 1234567"
+        placeholder="@kokoa@misskey.grid-space.io、または 本店 / 1234567"
         helperText={
           current && resolution.status === "error"
             ? resolution.message
-            : "受取リンク、支店名 / 口座番号、口座ID、KokoAuth ID（koko_…）、Resonite IDを貼り付けられます"
+            : "受取リンク、支店名 / 口座番号、口座ID、KokoAuth ID（koko_…）、Resonite ID、Misskeyのアドレスを貼り付けられます"
         }
         inputProps={{
           autoCapitalize: "none",
